@@ -3,7 +3,11 @@
 #if !defined(_WIN32)
 #include <csignal>
 #include <stdexcept>
+#if defined(__APPLE__)
+#include <sys/ucontext.h>  // <ucontext.h> itself refuses to compile without _XOPEN_SOURCE
+#else
 #include <ucontext.h>
+#endif
 #include <unistd.h>
 
 namespace RuntimeSignals {
@@ -12,9 +16,14 @@ inline bool (*memoryFaultResolver)(void*, bool) = nullptr;
 
 inline void MemoryFault(int signal, siginfo_t* info, void* context) {
     bool isWrite = false;
-#if defined(__x86_64__)
+#if defined(__x86_64__) && defined(__linux__)
     if (context) {
         isWrite = (static_cast<ucontext_t*>(context)->uc_mcontext.gregs[REG_ERR] & 2) != 0;
+    }
+#elif defined(__aarch64__) && defined(__APPLE__)
+    if (context) {
+        // ESR_EL1.WnR: set when the data abort came from a write.
+        isWrite = (static_cast<ucontext_t*>(context)->uc_mcontext->__es.__esr & (1u << 6)) != 0;
     }
 #endif
     if (info && memoryFaultResolver && memoryFaultResolver(info->si_addr, isWrite)) return;

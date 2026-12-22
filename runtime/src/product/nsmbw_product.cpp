@@ -457,6 +457,7 @@ AuroraBackend ChooseGraphicsBackend() {
     const std::string api = RuntimeConfigFile::GraphicsApi("auto");
     if (api == "vulkan") return BACKEND_VULKAN;
     if (api == "d3d12") return BACKEND_D3D12;
+    if (api == "metal") return BACKEND_METAL;
     return RunningUnderWine() ? BACKEND_VULKAN : BACKEND_AUTO;
 }
 

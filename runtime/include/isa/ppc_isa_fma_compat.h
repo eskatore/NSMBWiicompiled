@@ -28,6 +28,7 @@
 //
 // Verified bit for bit against vfmaddps by projects/nsmbw/tools/test_fma_compat.cpp.
 
+#if defined(__x86_64__)  // AArch64 always has fused multiply-add; nothing here applies
 #include <immintrin.h>
 
 // Lanes 0 and 1 of a, c, b (the two paired-single lanes) -> fma rounded to float, in lanes 0-1.
@@ -79,3 +80,5 @@ inline float PpcFmaddFloatCompatInline(float a, float c, float b)
 {
     return _mm_cvtss_f32(PpcFmaddPairCompatInline(_mm_set_ss(a), _mm_set_ss(c), _mm_set_ss(b)));
 }
+
+#endif  // defined(__x86_64__)

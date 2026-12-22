@@ -5,6 +5,8 @@ No game bytes are written to the report. The audit independently checks the REL
 section/relocation geometry assumed by the existing C# translator. It does not
 replace the translator, relocate an executable, or certify a game build.
 """
+
+from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path

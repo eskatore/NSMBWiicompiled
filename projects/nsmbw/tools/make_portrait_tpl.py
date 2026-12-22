@@ -13,6 +13,8 @@ shows it at full resolution. Without it, that name is only printed.
 
 No packages needed: PNG decoding (8-bit RGB / RGBA, not interlaced), the resize and XXH64 are here.
 """
+
+from __future__ import annotations
 import argparse
 import os
 import shutil
