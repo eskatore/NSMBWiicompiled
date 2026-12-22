@@ -118,3 +118,6 @@ __pycache__/
 *.wbfs.*
 *.iso.*
 *.7z
+
+# macOS app bundle: contains code translated from a disc, never commit it
+/dist-mac/

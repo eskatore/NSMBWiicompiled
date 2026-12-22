@@ -198,6 +198,25 @@ When adding a guest address to C++: write the PAL value, run `va_codemod.py`. In
 
 A per-version value that is not an address (a REL's size, a scene profile number, the game code) uses `NSMBW_BY_VERSION(pal, usa)` (shared by both USA revisions), `NSMBW_BY_REVISION(p1, e1, e2)`, and for the versions below `NSMBW_BY_P2` / `NSMBW_BY_J1` / `NSMBW_BY_J2` / `NSMBW_BY_K` / `NSMBW_BY_W(other, value)`, each wrapping the next (`nsmbw_va.h`). P1 and E1 values are unchanged by them: after the merge of #25-#33, `gen_version_tables.py E1` wrote the same address ranges and tokens as before.
 
+### macOS on Apple silicon (experimental)
+
+Needs macOS 14+, Xcode, and `brew install cmake ninja dotnet@8` (put `$(brew --prefix dotnet@8)/bin` on PATH and set `DOTNET_ROOT` to its `libexec`). Tested only with a USA rev 2 disc (E2) on an M5 Pro; no other version has been built on macOS.
+
+```sh
+git clone --depth 1 https://github.com/NSMBW-Community/NSMBW-Maps.git
+mkdir -p .nsmbw-local/tools/nodtool
+cmake -DOUT="$PWD/.nsmbw-local/tools/nodtool" -P projects/nsmbw/linux/fetch_nodtool.cmake
+python3 projects/nsmbw/tools/build_from_disc_linux.py --version E2 --experimental-e2 --translate-only --threads 8 /path/to/game.rvz
+cmake -S runtime -B build-mac-E2 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 \
+  -DAURORA_SDL3_PROVIDER=vendor -DAURORA_SDL3_LINKAGE=shared -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+  -DCMAKE_DISABLE_FIND_PACKAGE_PNG=ON -DCMAKE_DISABLE_FIND_PACKAGE_Freetype=ON \
+  -DMKW_BUILD_MKW=OFF -DMKW_BUILD_NSMBW=ON -DNSMBW_RELEASE=ON -DNSMBW_GAME_VERSION=E2 -DNSMBW_EXPERIMENTAL_E2=ON
+cmake --build build-mac-E2 --target NSMBWCompiled
+projects/nsmbw/tools/package_nsmbw_macos.sh   # dist-mac/NSMBWCompiled.app
+```
+
+SDL must be shared: the launcher and the game library both use it, and two static copies register the same Objective-C classes twice. Disabling the PNG/Freetype lookup keeps Homebrew libraries out of the app. **The finished app contains code translated from your disc: never upload it.**
+
 ### Experimental versions: USA rev 2, PAL rev 2, Japan, Korea, Taiwan
 
 Contributed by HodgkinsStudios ([#28](https://github.com/ral1009/NSMBWiicompiled/pull/28)-[#33](https://github.com/ral1009/NSMBWiicompiled/pull/33), 2026-12-12). These build from source only, from your own disc; none of them is in the release zip, and `package_nsmbw.ps1` / `package_nsmbw_linux.py` refuse a build directory that holds one (each writes a marker file such as `NSMBW_EXPERIMENTAL_E2.txt`, and refuses to reuse a build directory made for another version).
