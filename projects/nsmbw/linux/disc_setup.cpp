@@ -12,14 +12,27 @@
 #include <stdexcept>
 #include <system_error>
 #include <fcntl.h>
-#include <linux/fs.h>
 #include <sys/file.h>
+#if defined(__APPLE__)
+#include <sys/stdio.h>
+#else
+#include <linux/fs.h>
 #include <sys/syscall.h>
+#endif
 #include <unistd.h>
 
 namespace fs = std::filesystem;
 
 namespace {
+// Atomically swaps two paths, so a failed import never leaves the player without the old one.
+bool ExchangePaths(const fs::path& a, const fs::path& b) {
+#if defined(__APPLE__)
+    return renamex_np(a.c_str(), b.c_str(), RENAME_SWAP) == 0;
+#else
+    return syscall(SYS_renameat2, AT_FDCWD, a.c_str(), AT_FDCWD, b.c_str(), RENAME_EXCHANGE) == 0;
+#endif
+}
+
 fs::path LauncherDirectory() {
     auto dir = RuntimeConfigFile::ExecutableDirectory();
     if (!dir) throw std::runtime_error("Could not locate the launcher.");
@@ -43,7 +56,7 @@ struct ImportDirectory {
     }
     void publish(const fs::path& src, const fs::path& dest) {
         if (!fs::exists(dest)) fs::rename(src, dest);
-        else if (syscall(SYS_renameat2, AT_FDCWD, src.c_str(), AT_FDCWD, dest.c_str(), RENAME_EXCHANGE) != 0)
+        else if (!ExchangePaths(src, dest))
             throw std::system_error(errno, std::generic_category(), "Replace previous import");
     }
     ~ImportDirectory() {

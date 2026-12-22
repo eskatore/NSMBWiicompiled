@@ -4,10 +4,10 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
 build_dir=${1:-"$root/build-linux-nsmbw"}
 if (( $# )); then shift; fi
 
-if [[ $(uname -sm) != 'Linux x86_64' ]]; then
-    echo 'This build requires Linux x86_64.' >&2
-    exit 1
-fi
+case $(uname -sm) in
+    'Linux x86_64'|'Darwin arm64') ;;
+    *) echo 'This build requires Linux x86_64 or macOS on Apple Silicon.' >&2; exit 1 ;;
+esac
 for tool in cmake ninja clang clang++; do
     command -v "$tool" >/dev/null || { echo "Missing build tool: $tool" >&2; exit 1; }
 done

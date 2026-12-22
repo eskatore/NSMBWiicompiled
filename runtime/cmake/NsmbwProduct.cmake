@@ -64,8 +64,8 @@ if(MKW_BUILD_NSMBW)
     option(NSMBW_EXPERIMENTAL_E2 "Build a private E2 candidate without PAL reference validation" OFF)
     set(_NSMBW_EXPERIMENTAL_MARKER "${CMAKE_CURRENT_BINARY_DIR}/NSMBW_EXPERIMENTAL_E2.txt")
     if(NSMBW_EXPERIMENTAL_E2)
-        if((NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT WIN32) OR NOT NSMBW_GAME_VERSION STREQUAL "E2")
-            message(FATAL_ERROR "NSMBW_EXPERIMENTAL_E2 requires Linux or Windows and NSMBW_GAME_VERSION=E2")
+        if((NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT WIN32 AND NOT APPLE) OR NOT NSMBW_GAME_VERSION STREQUAL "E2")
+            message(FATAL_ERROR "NSMBW_EXPERIMENTAL_E2 requires Linux, macOS or Windows and NSMBW_GAME_VERSION=E2")
         endif()
         if(EXISTS "${CMAKE_CURRENT_BINARY_DIR}/NSMBWCompiled${CMAKE_EXECUTABLE_SUFFIX}" AND
            NOT EXISTS "${_NSMBW_EXPERIMENTAL_MARKER}")
@@ -279,6 +279,13 @@ if(MKW_BUILD_NSMBW)
     if(NOT WIN32)
         list(REMOVE_ITEM NSMBW_RUNTIME_COMMON_SOURCES "${MKW_RUNTIME_SOURCE_DIR}/src/wup028_adapter.cpp")
     endif()
+    # Same backend split as SOURCES in runtime/CMakeLists.txt: this list has its own glob.
+    if(MKW_PLATFORM_MACOS)
+        list(REMOVE_ITEM NSMBW_RUNTIME_COMMON_SOURCES "${MKW_RUNTIME_SOURCE_DIR}/src/guest_flat_memory.cpp")
+        list(APPEND NSMBW_RUNTIME_COMMON_SOURCES "${MKW_RUNTIME_SOURCE_DIR}/src/platform/macos/co_switch.S")
+    else()
+        list(REMOVE_ITEM NSMBW_RUNTIME_COMMON_SOURCES "${MKW_RUNTIME_SOURCE_DIR}/src/guest_flat_memory_macos.cpp")
+    endif()
     # music_attenuation.cpp needs a C++/WinRT SDK (MKW_CPPWINRT_INCLUDE_DIR) not configured for
     # this build; the two symbols other files actually call from it are stubbed in
     # projects/nsmbw/native/nsmbw_runtime_shims.cpp instead (see that file's own comment).
@@ -317,7 +324,7 @@ if(MKW_BUILD_NSMBW)
         mkw::pugixml mkw::toml11 mkw::cryptopp)
     if(WIN32)
         target_link_libraries(nsmbw_runtime_common PRIVATE shell32 windowsapp)
-    else()
+    elseif(MKW_PLATFORM_LINUX)
         target_link_libraries(nsmbw_runtime_common PRIVATE mkw::libco)
     endif()
 
@@ -437,7 +444,7 @@ if(MKW_BUILD_NSMBW)
     if(WIN32)
         target_link_libraries(NSMBWGame PRIVATE
             dbghelp user32 winmm ws2_32 iphlpapi secur32 crypt32 windowsapp setupapi winusb shell32 ole32)
-    else()
+    elseif(MKW_PLATFORM_LINUX)
         target_link_libraries(NSMBWGame PRIVATE mkw::libco)
         target_link_options(NSMBWGame PRIVATE -Wl,--no-undefined)
     endif()
@@ -545,8 +552,18 @@ if(MKW_BUILD_NSMBW)
         add_custom_target(nsmbw_disc_extractor DEPENDS
             "${CMAKE_CURRENT_BINARY_DIR}/nodtool" "${CMAKE_CURRENT_BINARY_DIR}/nodtool-LICENSE")
         add_dependencies(NSMBWCompiled nsmbw_disc_extractor)
-        set_target_properties(NSMBWCompiled NSMBWGame PROPERTIES
-            BUILD_RPATH_USE_ORIGIN ON INSTALL_RPATH "$ORIGIN;$ORIGIN/../lib")
+        if(MKW_PLATFORM_MACOS)
+            # 16 MiB main-thread stack, as the Windows launcher header asks for.
+            target_link_options(NSMBWCompiled PRIVATE -Wl,-stack_size,0x1000000)
+            # runtime_config.h resolves the executable and user-data folders through this on macOS.
+            target_sources(NSMBWCompiled PRIVATE "${MKW_PLATFORM_SOURCE}")
+            # dyld's spelling of $ORIGIN.
+            set_target_properties(NSMBWCompiled NSMBWGame PROPERTIES
+                BUILD_RPATH "@loader_path" INSTALL_RPATH "@loader_path;@loader_path/../Frameworks")
+        else()
+            set_target_properties(NSMBWCompiled NSMBWGame PROPERTIES
+                BUILD_RPATH_USE_ORIGIN ON INSTALL_RPATH "$ORIGIN;$ORIGIN/../lib")
+        endif()
     endif()
     if(WIN32 AND NSMBW_RELEASE)
         # GUI subsystem: no console window. mingw-w64's startup still calls main().

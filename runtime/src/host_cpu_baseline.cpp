@@ -8,6 +8,10 @@
 //
 // A v3 exe that finds the CPU lacking starts "<its name>-compat.exe" from its own folder when
 // that file exists (the v2 build, shipped beside it), so players never have to pick an exe.
+//
+// AArch64 has no counterpart: NEON is mandatory there, so that branch is a no-op stub.
+
+#if defined(__x86_64__)
 
 #include <cstdint>
 #include <cstdio>
@@ -341,3 +345,18 @@ __attribute__((constructor(101))) static void MkwHostCpuBaselineCtor() {
     MkwHostCpuBaselineInit();
 }
 #endif  // !MKW_CPU_BASELINE_NO_CTOR
+
+#else  // !defined(__x86_64__)
+
+extern "C" int MkwHostCpuBaselineInit() {
+    return 0;
+}
+
+// The launcher asks this before choosing a game library. There is one AArch64 build, not a fast
+// and a compat one, so every level is met.
+extern "C" bool MkwHostCpuMeetsLevel(unsigned, char* missing, unsigned missingSize) {
+    if (missing && missingSize) missing[0] = 0;
+    return true;
+}
+
+#endif  // defined(__x86_64__)

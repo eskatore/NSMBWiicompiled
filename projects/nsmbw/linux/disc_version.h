@@ -28,8 +28,13 @@ inline std::filesystem::path NsmbwLinuxGameLibrary(const std::filesystem::path& 
                                                     const std::string& version, bool fastCpu) {
     namespace fs = std::filesystem;
     const auto stem = dir / ("NSMBWCompiled-" + version);
-    const fs::path fast = stem.string() + ".so";
-    const fs::path compat = stem.string() + "-compat.so";
+#if defined(__APPLE__)
+    const std::string suffix = ".dylib";
+#else
+    const std::string suffix = ".so";
+#endif
+    const fs::path fast = stem.string() + suffix;
+    const fs::path compat = stem.string() + "-compat" + suffix;
     if (fastCpu && fs::is_regular_file(fast)) return fast;
     if (fs::is_regular_file(compat)) return compat;
     if (fs::is_regular_file(fast)) throw std::runtime_error("This CPU needs the compat game library: " + compat.filename().string());

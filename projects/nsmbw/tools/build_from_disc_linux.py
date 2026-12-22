@@ -100,7 +100,10 @@ def disc_root(path, version):
     raise ValueError(f"No sys/boot.bin in {path} or its DATA folder")
 
 
-NODTOOL_SHA256 = "ee8345c004248eb82a86dd0c6068e0fcf3dc75baf68d18fe949bf4589822f5a5"
+NODTOOL_SHA256 = {
+    "Linux": "ee8345c004248eb82a86dd0c6068e0fcf3dc75baf68d18fe949bf4589822f5a5",
+    "Darwin": "524c0b27c0c4289e435df4474d288ea7e63d6a34814cc7c650231688dd1e53b4",  # arm64
+}.get(platform.system())
 
 
 def resolve_disc(path, version, workspace, nodtool=None):
@@ -205,8 +208,10 @@ def main():
     def resolve(path, version):
         return resolve_disc(path, version, workspace.name, args.nodtool)
     try:
-        if platform.system() != "Linux" or platform.machine() != "x86_64":
-            raise ValueError("Native Linux x86-64 required")
+        if (platform.system(), platform.machine()) not in (("Linux", "x86_64"), ("Darwin", "arm64")):
+            raise ValueError("Linux x86-64 or macOS on Apple Silicon required")
+        if platform.system() == "Darwin":
+            args.isa = "v3"  # x86 levels don't apply to arm64; v2 would only name the library "-compat"
         if args.threads < 1:
             raise ValueError("--threads must be positive")
         if args.experimental_w and (args.version != "W" or args.import_only or args.prepare_e2 or args.experimental_e2 or args.experimental_k):

@@ -17,6 +17,11 @@ namespace fs = std::filesystem;
 namespace {
 
 void EnsureStackSize() {
+#if defined(__APPLE__)
+    // Darwin fixes the main thread's stack at exec, so raising the limit here would do nothing.
+    // The launcher is linked with -stack_size instead (NsmbwProduct.cmake).
+    return;
+#else
     // Raise the main thread's stack limit to 16 MiB, matching the Windows exe header. Unlike that
     // header this only covers the main thread: glibc fixed the default pthread stack size when the
     // process started, and guest fibers get their own 16 MiB from host_fiber.h.
@@ -29,6 +34,7 @@ void EnsureStackSize() {
     }
     limit.rlim_cur = needed;
     if (setrlimit(RLIMIT_STACK, &limit) != 0) throw std::runtime_error("Could not increase the stack limit.");
+#endif
 }
 
 int Run(int argc, char** argv, bool& unattended) {

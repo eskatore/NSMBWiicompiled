@@ -19,6 +19,11 @@ endfunction()
 if(NODTOOL_WINDOWS)
     fetch(nodtool.exe "https://github.com/encounter/nod/releases/download/${version}/nodtool-windows-x86_64.exe"
         f65de62c44f0ad5d179eff85bd1e92099713ffacbf717f651fb761129a25c7bc)
+elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
+    fetch(nodtool "https://github.com/encounter/nod/releases/download/${version}/nodtool-macos-arm64"
+        524c0b27c0c4289e435df4474d288ea7e63d6a34814cc7c650231688dd1e53b4)
+    file(CHMOD "${OUT}/nodtool" PERMISSIONS OWNER_READ OWNER_EXECUTE OWNER_WRITE
+        GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 else()
     fetch(nodtool "https://github.com/encounter/nod/releases/download/${version}/nodtool-linux-x86_64"
         ee8345c004248eb82a86dd0c6068e0fcf3dc75baf68d18fe949bf4589822f5a5)

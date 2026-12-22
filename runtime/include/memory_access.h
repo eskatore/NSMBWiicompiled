@@ -263,6 +263,13 @@ MKW_MEMORY_FORCE_INLINE uint8_t* ResolveRangeHost(uint32_t base, int32_t minOffs
     (void)needsRead;
     const uint32_t guestStart = base + static_cast<uint32_t>(minOffset);
     if (length == 0 || length > kPageSize || guestStart > UINT32_MAX - (length - 1)) return nullptr;
+    if (GuestFlat::RequiresCheckedAccess()) {
+        // A host page can cover multiple independently-special Wii pages.
+        // Returning null keeps resolved accesses on the checked Memory::*
+        // path, which materializes deferred reads and applies write policy.
+        (void)needsWrite;
+        return nullptr;
+    }
     if (needsWrite &&
         (FlatMmioNeedsPolicy(guestStart) || FlatMmioNeedsPolicy(guestStart + (length - 1))))
         [[unlikely]] return nullptr;
@@ -578,21 +585,25 @@ MKW_MEMORY_FORCE_INLINE void FlatStore(uint32_t address, T value) {
 }
 
 MKW_MEMORY_FORCE_INLINE uint8_t FlatRead8(uint32_t address) {
+    if (GuestFlat::RequiresCheckedAccess()) return Memory::Read8(address);
     if (FlatMmioNeedsPolicy(address)) [[unlikely]] { return Read8Slow(address); }
     return FlatLoad<uint8_t>(address);
 }
 
 MKW_MEMORY_FORCE_INLINE uint16_t FlatRead16(uint32_t address) {
+    if (GuestFlat::RequiresCheckedAccess()) return Memory::Read16(address);
     if (FlatMmioNeedsPolicy(address)) [[unlikely]] { return Read16Slow(address); }
     return FlatLoad<uint16_t>(address);
 }
 
 MKW_MEMORY_FORCE_INLINE uint32_t FlatRead32(uint32_t address) {
+    if (GuestFlat::RequiresCheckedAccess()) return Memory::Read32(address);
     if (FlatMmioNeedsPolicy(address)) [[unlikely]] { return Read32Slow(address); }
     return FlatLoad<uint32_t>(address);
 }
 
 MKW_MEMORY_FORCE_INLINE float FlatReadFloat32(uint32_t address) {
+    if (GuestFlat::RequiresCheckedAccess()) return Memory::ReadFloat32(address);
     if (FlatMmioNeedsPolicy(address)) [[unlikely]] { return ReadFloat32Slow(address); }
     const uint32_t bits = FlatLoad<uint32_t>(address);
     float value = 0.0f;
@@ -601,6 +612,7 @@ MKW_MEMORY_FORCE_INLINE float FlatReadFloat32(uint32_t address) {
 }
 
 MKW_MEMORY_FORCE_INLINE double FlatReadFloat64(uint32_t address) {
+    if (GuestFlat::RequiresCheckedAccess()) return Memory::ReadFloat64(address);
     if (FlatMmioNeedsPolicy(address)) [[unlikely]] { return ReadFloat64Slow(address); }
     const uint64_t bits = FlatLoad<uint64_t>(address);
     double value = 0.0;
@@ -609,28 +621,33 @@ MKW_MEMORY_FORCE_INLINE double FlatReadFloat64(uint32_t address) {
 }
 
 MKW_MEMORY_FORCE_INLINE void FlatWrite8(uint32_t address, uint8_t value) {
+    if (GuestFlat::RequiresCheckedAccess()) { Memory::Write8(address, value); return; }
     if (FlatMmioNeedsPolicy(address)) [[unlikely]] { Write8Slow(address, value); return; }
     FlatStore<uint8_t>(address, value);
 }
 
 MKW_MEMORY_FORCE_INLINE void FlatWrite16(uint32_t address, uint16_t value) {
+    if (GuestFlat::RequiresCheckedAccess()) { Memory::Write16(address, value); return; }
     if (FlatMmioNeedsPolicy(address)) [[unlikely]] { Write16Slow(address, value); return; }
     FlatStore<uint16_t>(address, value);
 }
 
 MKW_MEMORY_FORCE_INLINE void FlatWrite32(uint32_t address, uint32_t value) {
+    if (GuestFlat::RequiresCheckedAccess()) { Memory::Write32(address, value); return; }
     if (FlatMmioNeedsPolicy(address)) [[unlikely]] { Write32Slow(address, value); return; }
     FlatStore<uint32_t>(address, value);
 }
 
 
 MKW_MEMORY_FORCE_INLINE void FlatWriteFloat32(uint32_t address, double value) {
+    if (GuestFlat::RequiresCheckedAccess()) { Memory::WriteFloat32(address, value); return; }
     const uint32_t bits = ConvertPpcDoubleToSingleBits(value);
     if (FlatMmioNeedsPolicy(address)) [[unlikely]] { WriteFloat32Slow(address, value); return; }
     FlatStore<uint32_t>(address, bits);
 }
 
 MKW_MEMORY_FORCE_INLINE void FlatWriteFloat64(uint32_t address, double value) {
+    if (GuestFlat::RequiresCheckedAccess()) { Memory::WriteFloat64(address, value); return; }
     uint64_t bits = 0;
     std::memcpy(&bits, &value, sizeof(bits));
     if (FlatMmioNeedsPolicy(address)) [[unlikely]] { WriteFloat64Slow(address, value); return; }
