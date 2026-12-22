@@ -29,12 +29,21 @@ struct CachedShaderModule {
 std::mutex sShaderModuleCacheMutex;
 absl::flat_hash_map<ShaderConfig, std::shared_ptr<CachedShaderModule>, ShaderConfigHash> sShaderModuleCache;
 
+// A held module keeps Tint's whole syntax tree (about 1.7 MB each): the first launch's 1600 modules
+// were 2.7 GB. Sharing only pays while the pipelines of one burst are built, so the cache stays small
+// and is emptied when the compile queue drains (pipeline_cache.cpp). Dawn frees the tree with the
+// last reference from outside; the pipelines are unaffected.
+constexpr size_t MaxCachedShaderModules = 64;
+
 wgpu::ShaderModule cached_shader_module(const ShaderConfig& config) {
   std::shared_ptr<CachedShaderModule> entry;
   {
     std::unique_lock lock{sShaderModuleCacheMutex};
     const auto it = sShaderModuleCache.find(config);
     if (it == sShaderModuleCache.end()) {
+      if (sShaderModuleCache.size() >= MaxCachedShaderModules) {
+        absl::erase_if(sShaderModuleCache, [](const auto& item) { return !item.second->compiling; });
+      }
       entry = std::make_shared<CachedShaderModule>();
       sShaderModuleCache.emplace(config, entry);
     } else {

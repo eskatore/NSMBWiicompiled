@@ -117,6 +117,10 @@ LinuxGame ImportLinuxDisc(const fs::path& input, bool fastCpu, std::stop_token c
     }
     if (cancel.stop_requested()) throw std::runtime_error("Disc import cancelled.");
     RuntimeConfigFile::EnsureConfigFile();
+    // On macOS the launcher and the game library share one cached config (dyld merges inline
+    // statics across images; Linux keeps two), so the cache must learn the path too: it was filled
+    // before the import, and the game would start without a disc.
+    RuntimeConfigFile::Mutable().dvdRoot = result.disc.string();
     if (!RuntimeConfigFile::WriteSetting("paths", "dvd_root",
             RuntimeConfigFile::FormatString(RuntimeConfigFile::PathToUtf8(result.disc))))
         throw std::runtime_error("Could not save the disc location.");

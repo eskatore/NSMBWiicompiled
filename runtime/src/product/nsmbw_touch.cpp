@@ -14,6 +14,8 @@
 #include <initializer_list>
 #include <vector>
 
+extern "C" uint32_t g_nsmbwCurrentSceneProfile;
+
 namespace {
 
 using nsmbw_controls::Context;
@@ -25,7 +27,7 @@ constexpr uint32_t kShake = 1u << 31;
 constexpr uint32_t kOptions = 1u << 30;  // ours: opens the options menu, never sent to the game
 
 struct Point { float x, y; };
-enum class Icon { None, One, Two, A, Plus, Minus, Menu, Spin };
+enum class Icon { None, One, Two, A, Plus, Minus, Menu, Close, Spin };
 struct Button { uint32_t bit; Icon icon; Point at; float r; };  // units: screen heights
 struct Layout { Point stick; float stickR; std::vector<Button> buttons; };
 
@@ -40,9 +42,14 @@ Layout MakeLayout(Context context) {
     Layout l;
     l.stick = {left + 0.25f, 0.72f};
     l.stickR = 0.17f;
+    if (settings_overlay::InputBlocked()) { // the options menu is open: only a way out, in its corner
+        l.buttons = {{kOptions, Icon::Close, {g_aspect - 0.115f, 0.105f}, 0.042f}};
+        return l;
+    }
     // The system buttons sit in the top middle, the one edge where neither the course HUD (lives and
     // coins left, score and time right) nor the world map's boxes are.
-    const float mid = g_aspect * 0.5f;
+    // The title (a menu inside the stage scene, profile 5) has its logo there and free corners.
+    const float mid = context == Context::Menu && g_nsmbwCurrentSceneProfile == 5u ? right - 0.21f : g_aspect * 0.5f;
     l.buttons = {
         {kTwo, Icon::Two, {right - 0.15f, 0.74f}, 0.105f},
         {kOne, Icon::One, {right - 0.38f, 0.84f}, 0.095f},
@@ -144,6 +151,10 @@ void DrawIcon(ImDrawList* list, Icon icon, ImVec2 c, float r, ImU32 color) {
     case Icon::Menu:
         for (float y : {-0.28f, 0.0f, 0.28f}) line({at(-0.38f, y), at(0.38f, y)});
         break;
+    case Icon::Close:
+        line({at(-0.30f, -0.30f), at(0.30f, 0.30f)});
+        line({at(-0.30f, 0.30f), at(0.30f, -0.30f)});
+        break;
     case Icon::Spin:
         list->PathArcTo(c, r * 0.42f, -0.9f, 4.1f, 32);
         list->PathStroke(color, 0, w);
@@ -216,7 +227,7 @@ extern "C" void NsmbwTouchDraw() {
     const bool blocked = settings_overlay::InputBlocked();
     g_bits = blocked ? 0 : bits;
 
-    ImDrawList* list = ImGui::GetBackgroundDrawList();
+    ImDrawList* list = blocked ? ImGui::GetForegroundDrawList() : ImGui::GetBackgroundDrawList();
     const float u = size.y;
     auto circle = [&](Point at, float r, bool down, Icon icon) {
         const ImVec2 c(at.x * u, at.y * u);
@@ -226,8 +237,7 @@ extern "C" void NsmbwTouchDraw() {
         DrawIcon(list, icon, c, px, IM_COL32(255, 255, 255, down ? 255 : 215));
     };
     for (const Button& b : l.buttons) {
-        // With the options menu open only its own button stays; the rest would cover it.
-        if (!blocked || b.bit == kOptions) circle(b.at, b.r, (bits & b.bit) != 0, b.icon);
+        circle(b.at, b.r, (bits & b.bit) != 0, b.icon);
     }
     if (blocked) return;
     circle(l.stick, l.stickR, false, Icon::None);

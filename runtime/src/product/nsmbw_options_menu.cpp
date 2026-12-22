@@ -156,8 +156,10 @@ std::vector<Row> BuildRows(int tab) {
     std::vector<Row> rows;
     switch (tab) {
     case kGraphicsTab: {
+#if !defined(MKW_PLATFORM_IOS) // an iPhone app always fills the screen
         rows.push_back({T("Display mode"), Kind::Picker, {T("Windowed"), T("Borderless"), T("Fullscreen")}, settings::DisplayMode(),
                         [](int v) { settings::SetDisplayMode(v); }});
+#endif
         Row res{T("Resolution"), Kind::Picker};
         for (int i = 0; i < settings::ResolutionCount(); ++i) res.options.push_back(T(settings::ResolutionLabel(i)));
         res.value = settings::ResolutionIndex();
@@ -188,9 +190,15 @@ std::vector<Row> BuildRows(int tab) {
         rows.push_back(std::move(aspect));
         // "Frame interpolation" is labelled by what it sets (2026-11-30): the game's own 60 fps, or a
         // higher rate with the frames in between interpolated.
+#if defined(MKW_PLATFORM_IOS) // no iPhone or iPad display goes past 120 Hz
+        rows.push_back({T("Frame rate"), Kind::Picker, {"60 fps", "120 fps"}, settings::FrameInterpolation() != 0 ? 1 : 0,
+                        [](int v) { settings::SetFrameInterpolation(v); }, {},
+                        T("Above 60 fps, frames in between are interpolated")});
+#else
         rows.push_back({T("Frame rate"), Kind::Picker, {"60 fps", "120 fps", "180 fps", "240 fps", T("Match display")}, settings::FrameInterpolation(),
                         [](int v) { settings::SetFrameInterpolation(v); }, {},
                         T("Above 60 fps, frames in between are interpolated")});
+#endif
         rows.push_back({T("HD textures"), Kind::Toggle, {}, settings::HdTextures() ? 1 : 0,
                         [](int v) { settings::SetHdTextures(v != 0); }, {},
                         settings::HdTexturesNeedRestart() ? T("Applies after a restart") : ""});

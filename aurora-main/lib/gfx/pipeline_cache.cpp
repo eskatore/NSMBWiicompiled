@@ -981,6 +981,7 @@ static void compile_pending_pipeline(PendingPipeline pending) {
   g_pipelineCv.notify_all();
   --queuedPipelines;
   if (queuedPipelines.load() == 0) {
+    gx::clear_shader_module_cache();
     note_pipeline_queue_drained();
   }
 }

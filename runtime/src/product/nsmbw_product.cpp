@@ -40,6 +40,8 @@
 #if defined(__APPLE__)
 #include <mach/mach.h>
 #include <sys/resource.h>
+#include <unistd.h>
+extern "C" int proc_pid_rusage(int pid, int flavor, rusage_info_t* buffer); // libproc.h is not in the iOS SDK
 #endif
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_hints.h>
@@ -492,8 +494,13 @@ bool InitializeAuroraWindow(AuroraInfo& outInfo) {
     config.cachePath = cachePath.c_str();
     config.logCallback = &RunAuroraLogCallback;
     config.logLevel = LOG_INFO;
+#if defined(__APPLE__)
+    config.windowWidth = 1280; // the game's 16:9 mode without bars
+    config.windowHeight = 720;
+#else
     config.windowWidth = 640;
     config.windowHeight = 480;
+#endif
     config.desiredBackend = ChooseGraphicsBackend();
     std::printf("[nsmbw] graphics backend requested: %d (0 = auto, under Wine: %d)\n",
                 static_cast<int>(config.desiredBackend), RunningUnderWine() ? 1 : 0);
@@ -1242,8 +1249,16 @@ int NsmbwGameMain() {
                     task_vm_info_data_t vm{};
                     mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
                     task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&vm), &count);
-                    std::fprintf(stderr, "[nsmbw][host] cpu %.0f %%, memory %.0f MB\n", (cpu - prevCpu) * 50.0,
-                                 double(vm.phys_footprint) / 1048576.0);
+                    // Energy is what the battery sees; CPU % alone misleads, since a lightly loaded
+                    // phone lowers its clock and the same work then takes a larger share.
+                    static uint64_t prevEnergy = 0, prevCycles = 0;
+                    rusage_info_v6 ri{};
+                    proc_pid_rusage(getpid(), RUSAGE_INFO_V6, reinterpret_cast<rusage_info_t*>(&ri));
+                    std::fprintf(stderr, "[nsmbw][host] cpu %.0f %%, %.2f GHz used, %.2f W, memory %.0f MB\n",
+                                 (cpu - prevCpu) * 50.0, double(ri.ri_cycles - prevCycles) / 2e9,
+                                 double(ri.ri_energy_nj - prevEnergy) / 2e9, double(vm.phys_footprint) / 1048576.0);
+                    prevEnergy = ri.ri_energy_nj;
+                    prevCycles = ri.ri_cycles;
                     prevCpu = cpu;
                 }
 #endif

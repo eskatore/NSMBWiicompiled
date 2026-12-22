@@ -1,5 +1,8 @@
 #include "setup.h"
 #include "game_library.h"
+#if defined(__APPLE__)
+#include "runtime_config.h"
+#endif
 
 #include <SDL3/SDL.h>
 #include <sys/resource.h>
@@ -38,6 +41,15 @@ void EnsureStackSize() {
 }
 
 int Run(int argc, char** argv, bool& unattended) {
+#if defined(__APPLE__)
+    // First launch, before anything creates the file: render at the window's own resolution (0) and
+    // hide the FPS counter. The options menu changes both.
+    std::error_code ec;
+    if (!fs::exists(RuntimeConfigFile::ApplicationDataDirectory() / "Config.toml", ec)) {
+        RuntimeConfigFile::SetResolutionMultiplier(0.0f);
+        RuntimeConfigFile::SetShowFps(false);
+    }
+#endif
     fs::path disc;
     bool setup = std::getenv("NSMBW_SETUP_SHOW") != nullptr;
     if (const char* image = std::getenv("NSMBW_SETUP_IMAGE"); image && *image) {
