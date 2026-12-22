@@ -724,6 +724,11 @@ inline bool SetDisableCopyFilter(bool value) {
     return WriteSetting("video", "disable_copy_filter", value ? "true" : "false");
 }
 
+inline bool SetTextureDumps(bool value) {
+    Mutable().textureDumps = value;
+    return WriteSetting("video", "texture_dumps", value ? "true" : "false");
+}
+
 inline bool SetTextureReplacements(bool value) {
     Mutable().textureReplacements = value;
     return WriteSetting("video", "texture_replacements", value ? "true" : "false");
@@ -746,8 +751,21 @@ struct AspectSetting {
     std::string text = "16:9";
 };
 
+// "auto" ("Match display") is the display's own ratio, "<w>:<h>", set once at boot before anything
+// reads the ratio (nsmbw_product.cpp, NoteDisplayAspect). Empty or narrower than 16:9 means 16:9.
+inline std::string& DisplayAspect() {
+    static std::string ratio;
+    return ratio;
+}
+
 inline AspectSetting ParseAspect(const std::string& text) {
     AspectSetting out;
+    if (text == "auto") {
+        if (DisplayAspect() != "auto") out = ParseAspect(DisplayAspect());
+        if (out.fourThree) out = {};
+        out.text = "auto";
+        return out;
+    }
     int a = 0, b = 0;
     if (std::sscanf(text.c_str(), "%d:%d", &a, &b) != 2 || a <= 0 || b <= 0) {
         return out; // unreadable: keep 16:9
@@ -783,7 +801,11 @@ inline std::string AspectText() {
     if (config.aspectRatio && !config.aspectRatio->empty()) {
         return *config.aspectRatio;
     }
+#if defined(MKW_PLATFORM_IOS)
+    return "auto"; // a phone is wider than 16:9; no bars unless the player asks for them
+#else
     return config.widescreen.value_or(true) ? "16:9" : "4:3";
+#endif
 }
 
 // The choice this run started with: fixed at the first call (during boot), because the game reads
@@ -1277,6 +1299,10 @@ inline std::filesystem::path ResolveRelativeToConfig(const std::string& value) {
 
 // The extracted DATA directory. Empty when nothing is configured.
 inline std::filesystem::path ResolvedDvdRoot() {
+#if defined(MKW_PLATFORM_IOS)
+    // The disc is in the app bundle, whose path changes with every install, so it is never saved.
+    if (const auto app = ExecutableDirectory()) return *app / "disc";
+#endif
     const std::string configured = DvdRoot();
     return configured.empty() ? std::filesystem::path{} : ResolveRelativeToConfig(configured);
 }

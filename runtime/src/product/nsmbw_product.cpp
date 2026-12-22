@@ -37,6 +37,11 @@
 
 #include <aurora/aurora.h>
 #include <aurora/gfx.h>
+#if defined(__APPLE__)
+#include <mach/mach.h>
+#include <sys/resource.h>
+#endif
+#include <SDL3/SDL_init.h>
 #include <SDL3/SDL_hints.h>
 #include <dolphin/vi.h>
 #include <dolphin/gx/GXAurora.h>
@@ -76,6 +81,9 @@ extern std::atomic<uint64_t> g_viPresentedXfbFrames; // runtime/src/hle/vi.cpp
 extern std::atomic<uint64_t> g_viRetracesPerFrame[4]; // runtime/src/hle/vi.cpp
 extern std::atomic<uint64_t> g_viFrameTiming[2][5];   // runtime/src/hle/vi.cpp
 // View width relative to 16:9 (1.3125 at 21:9; 1 otherwise). Read by nsmbw_wm_camera_limits.cpp.
+#if defined(MKW_PLATFORM_IOS)
+extern "C" void NsmbwIosWaitWhileInactive(); // nsmbw_ios_main.cpp
+#endif
 extern "C" float g_nsmbwAspectWidthFactor = 1.0f;
 extern "C" uint32_t g_nsmbwCurrentSceneProfile;
 
@@ -453,6 +461,15 @@ bool RunningUnderWine() {
 // and `auto` means Vulkan under Wine/Proton and aurora's usual order on real Windows. An
 // unavailable backend still falls back to aurora's automatic search (aurora.cpp), and the
 // choice is logged below.
+// The display's ratio for the "Match display" setting. SDL's video subsystem is counted, so aurora's
+// own start later is unaffected.
+void NoteDisplayAspect() {
+    SDL_Rect r{};
+    if (!SDL_Init(SDL_INIT_VIDEO) || !SDL_GetDisplayBounds(SDL_GetPrimaryDisplay(), &r)) return;
+    const int longSide = std::max(r.w, r.h), shortSide = std::min(r.w, r.h); // a phone may still report portrait
+    RuntimeConfigFile::DisplayAspect() = std::to_string(longSide) + ":" + std::to_string(shortSide);
+}
+
 AuroraBackend ChooseGraphicsBackend() {
     const std::string api = RuntimeConfigFile::GraphicsApi("auto");
     if (api == "vulkan") return BACKEND_VULKAN;
@@ -493,7 +510,7 @@ bool InitializeAuroraWindow(AuroraInfo& outInfo) {
     // pack could not be turned on until a restart.
     config.allowTextureReplacements = true;
     aurora_set_texture_replacements_enabled(RuntimeConfigFile::TextureReplacements(false));
-    config.allowTextureDumps = RuntimeConfigFile::TextureReplacements(false) && RuntimeConfigFile::TextureDumps(false);
+    config.allowTextureDumps = RuntimeConfigFile::TextureDumps(false);
     // We already own guest memory via Memory::Init() above; don't have aurora allocate its own.
     config.mem1Size = 0;
     config.mem2Size = 0;
@@ -1037,6 +1054,7 @@ __declspec(dllexport)
 __attribute__((visibility("default")))
 #endif
 int NsmbwGameMain() {
+    NoteDisplayAspect();
 #ifdef _WIN32
     // Window/taskbar icon: SDL3 only takes an icon from the exe's resources when these hints name
     // one (they can be given as environment variables; set before aurora initializes SDL). Resource
@@ -1167,6 +1185,9 @@ int NsmbwGameMain() {
             ClearCrashMarker();
         }
         nsmbw_controls::HandleEvents(events);
+#if defined(MKW_PLATFORM_IOS)
+        NsmbwIosWaitWhileInactive();
+#endif
         nsmbw_button_glyphs::HandleEvents(events);
         // NSMBW_RES_SCALE_SWITCH=<scale>@<seconds>[,...]: change the render scale live, timed from the
         // first level entered after the world map (profile 3 then 5; the title is also 5). Same call as
@@ -1209,6 +1230,23 @@ int NsmbwGameMain() {
                 const uint64_t gameFrames = g_viPresentedXfbFrames.load(std::memory_order_relaxed);
                 uint64_t hist[4];
                 for (int i = 0; i < 4; ++i) hist[i] = g_viRetracesPerFrame[i].load(std::memory_order_relaxed);
+#if defined(__APPLE__)
+                {
+                    // The whole process: CPU time of all threads (100 % = one core) and the memory
+                    // figure iOS judges an app by.
+                    static double prevCpu = 0;
+                    rusage ru{};
+                    getrusage(RUSAGE_SELF, &ru);
+                    const double cpu = ru.ru_utime.tv_sec + ru.ru_stime.tv_sec +
+                                       (ru.ru_utime.tv_usec + ru.ru_stime.tv_usec) * 1e-6;
+                    task_vm_info_data_t vm{};
+                    mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+                    task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&vm), &count);
+                    std::fprintf(stderr, "[nsmbw][host] cpu %.0f %%, memory %.0f MB\n", (cpu - prevCpu) * 50.0,
+                                 double(vm.phys_footprint) / 1048576.0);
+                    prevCpu = cpu;
+                }
+#endif
                 std::fprintf(stderr, "[nsmbw][interp] game frames/s=%.1f retraces per frame 0:%llu 1:%llu 2:%llu 3+:%llu\n",
                              static_cast<double>(gameFrames - prevGameFrames) / 2.0,
                              static_cast<unsigned long long>(hist[0] - prevHist[0]),

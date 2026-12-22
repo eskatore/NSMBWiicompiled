@@ -68,6 +68,7 @@
 #include <vector>
 
 extern "C" uint32_t g_nsmbwCurrentSceneProfile;
+#include "nsmbw_touch.h"
 extern "C" uint32_t NsmbwMenuMouseBits(uint32_t chan);
 
 namespace nsmbw_controls {
@@ -232,7 +233,13 @@ struct ActionDef {
 // Run and Back: West runs in a course, East goes back in menus.
 const std::vector<ActionDef> kGameplayActions = {
     {"jump", "Jump (2)", kWpad2, {"south", nullptr}, {"z", "space"}},
+#if defined(MKW_PLATFORM_IOS)
+    // A phone in a clip-on or slide-out controller (MCON): the index finger holds run on the
+    // trigger while the thumb stays on jump.
+    {"run", "Run / fireball (1)", kWpad1, {"west", "right_trigger"}, {"x", nullptr}},
+#else
     {"run", "Run / fireball (1)", kWpad1, {"west", "north"}, {"x", nullptr}},
+#endif
     {"spin", "Spin jump (shake)", kHostShake, {"left_shoulder", "right_shoulder"}, {"c", nullptr}},
     {"bubble", "Bubble (A)", kWpadA, {"east", nullptr}, {"enter", nullptr}},
     {"pause", "Pause (+)", kWpadPlus, {"start", nullptr}, {"equals", "escape"}},
@@ -1461,6 +1468,9 @@ extern "C" uint32_t NsmbwControlsReadWpad(uint32_t chan) {
         if (down) out |= defs[i].wpad;
     }
     out |= TestInputBits(chan);
+#if defined(MKW_PLATFORM_IOS)
+    if (chan == 0) out |= NsmbwTouchBits();
+#endif
     out |= NsmbwMenuMouseBits(chan); // the mouse in the game's own menus (nsmbw_menu_mouse.cpp)
     // Shaking a controller with motion tilt on spins like the shake button (GyroTiltLocked).
     if (c == Context::Gameplay && MotionShakeLocked(chan)) out |= kHostShake;
@@ -1654,6 +1664,13 @@ extern "C" float NsmbwControlsReadTilt(uint32_t chan) {
     // Motion tilt (off unless gyro_tilt is set) and the bound controls together: whichever tilts
     // further wins, so a stick or key still works while the pad lies flat.
     const float bound = right - left;
-    const float motion = GyroTiltLocked(chan, device.pad);
+    float motion = GyroTiltLocked(chan, device.pad);
+#if defined(MKW_PLATFORM_IOS)
+    // Turning the phone itself, held in the hands or clipped into a controller.
+    if (chan == 0) {
+        const float phone = NsmbwTouchTilt();
+        if (std::fabs(phone) > std::fabs(motion)) motion = phone;
+    }
+#endif
     return std::fabs(motion) > std::fabs(bound) ? motion : bound;
 }

@@ -195,6 +195,8 @@ std::vector<Row> BuildRows(int tab) {
                         [](int v) { settings::SetHdTextures(v != 0); }, {},
                         settings::HdTexturesNeedRestart() ? T("Applies after a restart") : ""});
         // Moved here from System (2026-11-30): it changes how the picture looks.
+        rows.push_back({T("Dump textures"), Kind::Toggle, {}, settings::TextureDumps() ? 1 : 0,
+                        [](int v) { settings::SetTextureDumps(v != 0); }, {}, T("Applies after a restart")});
         rows.push_back({T("Copy filter"), Kind::Toggle, {}, settings::CopyFilterDisabled() ? 0 : 1,
                         [](int v) { settings::SetCopyFilterDisabled(v == 0); }});
         break;

@@ -31,6 +31,7 @@
 // projection is 608 wide at any aspect ratio). "Location adjust" panes are squeezed by DrawInfo
 // while the matrix is computed, so the matrix already includes it (checked at 21:9 and 4:3).
 #include "nsmbw_menu_mouse.h"
+#include "nsmbw_touch.h"
 
 #include "nsmbw_va.h"  // NSMBW_VA: guest addresses are PAL rev 1, mapped per version
 #include "runtime_config.h"
@@ -1312,6 +1313,9 @@ void OnSdlEvent(const SDL_Event& e) noexcept {
     switch (e.type) {
     case SDL_EVENT_MOUSE_MOTION: g_sdl.moved = true; break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
+#if defined(MKW_PLATFORM_IOS)
+        if (NsmbwTouchOwnsPoint(e.button.x, e.button.y)) break; // SDL sends each touch as a click too
+#endif
         if (e.button.button == SDL_BUTTON_LEFT) g_sdl.click = true;
         else if (e.button.button == SDL_BUTTON_RIGHT) g_sdl.back = true;
         break;

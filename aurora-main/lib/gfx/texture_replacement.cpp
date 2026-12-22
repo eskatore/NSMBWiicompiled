@@ -1417,7 +1417,7 @@ std::optional<TextureHandle> find_replacement(const GXTexObj_& obj) noexcept {
 
   const bool packOn = g_config.allowTextureReplacements && s_enabled.load(std::memory_order_relaxed);
   const bool hasPatches = s_hasPatches.load(std::memory_order_relaxed);
-  if (!packOn && !hasPatches) {
+  if (!packOn && !hasPatches && !g_config.allowTextureDumps) {
     return std::nullopt;
   }
 
@@ -1425,7 +1425,7 @@ std::optional<TextureHandle> find_replacement(const GXTexObj_& obj) noexcept {
   // can match: skip it unless the pack or a patch has a key of this shape. Dumping needs every
   // texture's key, so it disables the filter.
   const uint64_t shape = texture_shape(obj.width(), obj.height(), obj.format());
-  const bool packCandidate = packOn && (g_config.allowTextureDumps || s_indexShapes.contains(shape));
+  const bool packCandidate = g_config.allowTextureDumps || (packOn && s_indexShapes.contains(shape));
   bool patchCandidate = false;
   if (hasPatches) {
     std::lock_guard lock(s_patchMutex);
@@ -1460,7 +1460,7 @@ std::optional<TextureHandle> find_replacement(const GXTexObj_& obj) noexcept {
   if (!packCandidate) {
     return std::nullopt;
   }
-  const auto* path = find_replacement_path(key);
+  const auto* path = packOn ? find_replacement_path(key) : nullptr; // dumping works with packs off
   if (path == nullptr) {
     logLookup("no pack entry", nullptr);
     report_missing_key(key, obj);

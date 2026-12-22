@@ -108,6 +108,9 @@ int LanguageCount() noexcept;
 const char* LanguageLabel(int index) noexcept;
 int LanguageIndex() noexcept;
 void SetLanguageIndex(int index) noexcept;
+// Writes textures no pack replaces to Cache/texture_dumps, named as a pack must name them.
+bool TextureDumps() noexcept;
+void SetTextureDumps(bool enabled) noexcept;
 bool HdTextures() noexcept;
 void SetHdTextures(bool enabled) noexcept;
 bool HdTexturesNeedRestart() noexcept; // no pack was loaded at startup

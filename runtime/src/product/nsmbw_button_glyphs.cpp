@@ -748,6 +748,9 @@ const Glyph* FindGlyph(int style, const std::string& control) {
 // Before any input: the pad on port 0 if there is one, else the keyboard.
 int DefaultDevice() {
     const s32 index = PADGetIndexForPort(0);
+#if defined(MKW_PLATFORM_IOS)
+    if (index < 0) return kStyleWii; // the touch controls carry the Wii Remote's names
+#endif
     if (index < 0) return KeyboardStyle();
     SDL_Gamepad* gamepad = PADGetSDLGamepadForIndex(static_cast<u32>(index));
     return gamepad != nullptr ? StyleForGamepad(SDL_GetGamepadType(gamepad), SDL_GetGamepadName(gamepad)) : KeyboardStyle();
@@ -761,6 +764,11 @@ void NoteSdlEvent(const SDL_Event& event) {
             g_lastDevice = KeyboardStyle();
         }
         break;
+#if defined(MKW_PLATFORM_IOS)
+    case SDL_EVENT_FINGER_DOWN:
+        if (!SDL_HasGamepad()) g_lastDevice = kStyleWii;
+        break;
+#endif
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         g_lastDevice = StyleForGamepadId(event.gbutton.which);
         break;

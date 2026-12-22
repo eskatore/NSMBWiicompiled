@@ -105,6 +105,7 @@ constexpr Entry kEntries[] = {
     {"Input", "Eingabe", "Commandes", "Controles", "Comandi"},
     {"Frame rate", "Bildrate", "Images/s", "Fotogramas", "Frame rate"},
     {"Above 60 fps, frames in between are interpolated", "Über 60 fps werden Zwischenbilder berechnet", "Au-dessus de 60 fps, des images sont interpolées", "Por encima de 60 fps se interpolan fotogramas", "Oltre 60 fps i frame intermedi sono interpolati"},
+    {"Dump textures", "Texturen exportieren", "Exporter les textures", "Exportar texturas", "Esporta texture"},
     {"HD textures", "HD-Texturen", "Textures HD", "Texturas HD", "Texture HD"},
     {"Tabs", "Reiter", "Onglets", "Pestañas", "Schede"},
     // Input tab by player (2026-11-30).

@@ -275,7 +275,14 @@ if(MKW_BUILD_NSMBW)
         "${MKW_RUNTIME_SOURCE_DIR}/src/product/nsmbw_launcher_update_prompt.cpp"
         "${MKW_RUNTIME_SOURCE_DIR}/src/product/nsmbw_launcher_update_install.cpp"
         "${MKW_RUNTIME_SOURCE_DIR}/src/product/nsmbw_launcher_linux.cpp"
+        "${MKW_RUNTIME_SOURCE_DIR}/src/product/nsmbw_ios_main.cpp"
+        "${MKW_RUNTIME_SOURCE_DIR}/src/product/nsmbw_touch.cpp"
         "${MKW_RUNTIME_SOURCE_DIR}/src/host_cpu_baseline.cpp")
+    if(MKW_PLATFORM_IOS)
+        list(REMOVE_ITEM NSMBW_RUNTIME_COMMON_SOURCES "${MKW_RUNTIME_SOURCE_DIR}/src/guest_flat_memory_macos.cpp")
+    else()
+        list(REMOVE_ITEM NSMBW_RUNTIME_COMMON_SOURCES "${MKW_RUNTIME_SOURCE_DIR}/src/guest_flat_memory_ios.cpp")
+    endif()
     if(NOT WIN32)
         list(REMOVE_ITEM NSMBW_RUNTIME_COMMON_SOURCES "${MKW_RUNTIME_SOURCE_DIR}/src/wup028_adapter.cpp")
     endif()
@@ -387,7 +394,14 @@ if(MKW_BUILD_NSMBW)
             VERBATIM)
         set(NSMBW_GLYPH_SOURCE "${NSMBW_GLYPH_EXPANDED}")
     endif()
-    add_library(NSMBWGame SHARED "${MKW_RUNTIME_SOURCE_DIR}/src/product/nsmbw_product.cpp"
+    if(MKW_PLATFORM_IOS)
+        # One signed executable: there is no launcher to choose a library.
+        add_executable(NSMBWGame "${MKW_RUNTIME_SOURCE_DIR}/src/product/nsmbw_ios_main.cpp"
+            "${MKW_RUNTIME_SOURCE_DIR}/src/product/nsmbw_touch.cpp")
+    else()
+        add_library(NSMBWGame SHARED)
+    endif()
+    target_sources(NSMBWGame PRIVATE "${MKW_RUNTIME_SOURCE_DIR}/src/product/nsmbw_product.cpp"
         "${NSMBW_GLYPH_SOURCE}"
         "${MKW_RUNTIME_SOURCE_DIR}/src/product/nsmbw_controls.cpp"
         "${MKW_RUNTIME_SOURCE_DIR}/src/product/nsmbw_layout_patch.cpp"
@@ -456,6 +470,12 @@ if(MKW_BUILD_NSMBW)
     # nsmbw_launcher_setup.cpp is the setup screen (disc, HD pack, mods slot); it reads and writes
     # Config.toml through runtime_config.h, the same header the game uses, so it needs that header's
     # include paths, toml11 and the NSMBW product define (which picks NSMBW's config template).
+    if(MKW_PLATFORM_IOS)
+        # Bundle and signature come from projects/nsmbw/tools/build_nsmbw_ios.sh.
+        set_target_properties(NSMBWGame PROPERTIES OUTPUT_NAME NSMBWCompiled MACOSX_BUNDLE FALSE)
+        target_link_options(NSMBWGame PRIVATE -Wl,-stack_size,0x1000000 -Wl,-dead_strip)
+        return()
+    endif()
     if(WIN32)
         set(NSMBW_LAUNCHER_SOURCES
             "${MKW_RUNTIME_SOURCE_DIR}/src/product/nsmbw_launcher.cpp"

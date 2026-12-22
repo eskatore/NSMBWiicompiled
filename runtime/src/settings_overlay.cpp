@@ -2,6 +2,9 @@
 #ifdef _WIN32
 #include "wup028_adapter.h"
 #endif
+#if defined(MKW_PLATFORM_IOS) && defined(MKW_RUNTIME_PRODUCT_NSMBW)
+#include "product/nsmbw_touch.h"
+#endif
 #include "audio_backend.h"
 #include "controller_mapping_wizard.h"
 #include "music_attenuation.h"
@@ -1188,8 +1191,8 @@ struct AspectChoice {
 };
 // No 16:10 preset: narrower than 16:9 is not supported yet (see ParseAspect). 21:9 widens the
 // view (more of the level, HUD at the screen edges, nothing stretched).
-constexpr std::array<AspectChoice, 3> kAspects = {{
-    {"16:9", "16:9"}, {"21:9 (experimental)", "21:9"}, {"4:3 (letterboxed)", "4:3"},
+constexpr std::array<AspectChoice, 4> kAspects = {{
+    {"Match display", "auto"}, {"16:9", "16:9"}, {"21:9 (experimental)", "21:9"}, {"4:3 (letterboxed)", "4:3"},
 }};
 } // namespace
 
@@ -1244,6 +1247,8 @@ void SetLanguageIndex(int index) noexcept {
     }
 }
 
+bool TextureDumps() noexcept { return RuntimeConfigFile::TextureDumps(false); }
+void SetTextureDumps(bool enabled) noexcept { RuntimeConfigFile::SetTextureDumps(enabled); }
 bool HdTextures() noexcept { return g_textureReplacements; }
 void SetHdTextures(bool enabled) noexcept {
     g_textureReplacements = enabled;
@@ -1337,6 +1342,9 @@ void Draw() noexcept {
         DrawShaderCompilationStatus();
     }
     DrawFpsOverlay();
+#if defined(MKW_PLATFORM_IOS) && defined(MKW_RUNTIME_PRODUCT_NSMBW)
+    NsmbwTouchDraw();
+#endif
     DrawTopBar();
     if (g_productMenu.draw != nullptr) {
         g_productMenu.draw();
