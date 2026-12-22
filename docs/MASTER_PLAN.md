@@ -3136,3 +3136,22 @@ Contributed by HodgkinsStudios in PRs ral1009/NSMBWiicompiled#25-#33. The code, 
 **What's next**
 - Not checked: a castle, an airship, Bowser's castle (animation 5), a tower in multiplayer.
 
+### 2026-12-22 - Native macOS (Apple silicon) and iPhone versions
+
+**What I did**
+- macOS: merged WiiCompiled's Apple silicon support (NEON paired singles, `mach_vm_remap` guest memory, assembly context switch) into this tree, built the USA rev 2 disc (E2) with `package_nsmbw_macos.sh`.
+- iPhone/iPad: `build_nsmbw_ios.sh` makes one signed app with the game code linked in and the extracted disc in the bundle, because iOS allows neither a second process nor outside code. Guest memory and window code come from WiiCompiled's `ios_experimental`; touch controls are our own (`nsmbw_touch.cpp`) and hide when a gamepad connects.
+- "Match display" aspect ratio (default on iOS) widens the game's view to the phone's 19.5:9. Texture dumping has a menu switch.
+
+**What broke**
+- The two bugs of this date in `docs/issues.md`. iOS also refuses GPU work in the background, so the game waits while the app is inactive (`nsmbw_ios_main.cpp`).
+
+**What I learned**
+- CPU percent misleads on a phone: a lightly loaded core lowers its clock, so the same work takes a larger share. `NSMBW_LOG_INTERP=1` now also prints watts, from the kernel's per-process energy counter (CPU only, not GPU).
+
+**Evidence**
+- iPhone 18 Pro Max: 60.0 fps in 1-1 at 0.29 W and on the map at 0.37-0.40 W, about 710 MB; with interpolation 120 fps in 1-1 at 0.42 W. Leaving the app and returning works.
+- macOS (M5 Pro): 1-1, 2-1, 3-1, 4-1 and 7-1 and the maps of worlds 5 and 8, no errors logged.
+
+**What's next**
+- Not tested: a real gamepad on iOS, touch input by hand, an HD pack on iOS, iPad, multiplayer. Windows and Linux were not rebuilt after the merge.

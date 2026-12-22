@@ -1358,6 +1358,20 @@ the affected translations and shard manifest. Both map to the same USA addresses
 - **Fix:** `nsmbw_hud_slots::FaderVisibility` / `FaderFadingOut` (`nsmbw_level_timer.cpp`) read `mFaderBase_c::mStatus` (+4) and time the fade in VI ticks against `mFrameCount` (+10; `mCurrFrame` stays 0 for the wipes the game uses); `AlphaScope` fades what each element draws. Verified frame by frame: `shots\trmap_sheet.png`, `trout_sheet.png`, `trlvl_sheet.png`.
 - **Scope:** General for any overlay drawn over the game (the class), the fader address NSMBW-specific. The timing is an approximation of the circle wipe, not its real progress.
 
+## 2026-12-22 - First launch kept 2.7 GB of shader syntax trees
+
+- **Symptom:** macOS used 3632 MB after a start with an empty shader cache, 830-910 MB on every later start.
+- **Root cause:** `sShaderModuleCache` (`aurora-main/lib/gx/pipeline.cpp`) held every `wgpu::ShaderModule` for the life of the process, and a module held from outside keeps Tint's whole tree (`heap` showed 1600 `tint::ast::Module`).
+- **Fix:** at most 64 modules, and the cache is emptied when the compile queue drains (`pipeline_cache.cpp`). 3632 -> 968 MB; prewarm still 0.7 s. Commit 8ff9d1b.
+- **Scope:** General (any title, any platform; measured on macOS only).
+
+## 2026-12-22 - macOS: "No DVD root is configured" when the disc was imported in the same start
+
+- **Symptom:** a start that changed a setting before importing the disc ended with that error; the next start worked.
+- **Root cause:** launcher and game library each contain the inline cached config. Linux keeps two copies; macOS's loader merges them, so the game saw the copy parsed before the import.
+- **Fix:** `ImportLinuxDisc` (`projects/nsmbw/linux/disc_setup.cpp`) also updates the cached `dvdRoot`. Commit 8ff9d1b.
+- **Scope:** General for launcher + library on macOS.
+
 ## Open / unconfirmed items
 
 Not fixed, or fixed by a guess. Listed so the scope split later does not miss them.

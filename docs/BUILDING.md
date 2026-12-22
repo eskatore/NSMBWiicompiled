@@ -217,6 +217,16 @@ projects/nsmbw/tools/package_nsmbw_macos.sh   # dist-mac/NSMBWCompiled.app
 
 SDL must be shared: the launcher and the game library both use it, and two static copies register the same Objective-C classes twice. Disabling the PNG/Freetype lookup keeps Homebrew libraries out of the app. **The finished app contains code translated from your disc: never upload it.**
 
+### iPhone and iPad (experimental)
+
+Needs the macOS section's tools and translated sources, an Apple ID in Xcode (Settings > Accounts), and iOS 17+. A free Apple ID's signature lasts 7 days, a paid developer account's a year.
+
+```sh
+projects/nsmbw/tools/build_nsmbw_ios.sh --team <team ID> --disc <extracted disc folder> --install <device UDID>
+```
+
+`xcrun devicectl list devices` shows the UDID; without `--install` the app is left in `dist-ios/`. **It contains the game's code and data: for your own devices only.** In the Files app, HD packs go in NSMBW > nsmbw_data > texture_replacements, and dumped textures appear in nsmbw_data > Cache > texture_dumps.
+
 ### Experimental versions: USA rev 2, PAL rev 2, Japan, Korea, Taiwan
 
 Contributed by HodgkinsStudios ([#28](https://github.com/ral1009/NSMBWiicompiled/pull/28)-[#33](https://github.com/ral1009/NSMBWiicompiled/pull/33), 2026-12-12). These build from source only, from your own disc; none of them is in the release zip, and `package_nsmbw.ps1` / `package_nsmbw_linux.py` refuse a build directory that holds one (each writes a marker file such as `NSMBW_EXPERIMENTAL_E2.txt`, and refuses to reuse a build directory made for another version).
