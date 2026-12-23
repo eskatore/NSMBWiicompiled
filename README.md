@@ -6,6 +6,8 @@
 
 **New Super Mario Bros. Wii as a native Windows game.** Play the PAL or USA version in high resolution, widescreen or ultrawide, at up to 240 fps, in any language your disc has, with keyboard or any gamepad, Dolphin HD texture packs, any character and up to four players. No emulator needed.
 
+**This fork adds native macOS (Apple silicon), iPhone and iPad versions.** They are experimental and have no download: you build them from source with your own disc. See [macOS, iPhone and iPad](#macos-iphone-and-ipad).
+
 <p align="center">
   <img src="docs/images/hero.jpg" alt="The title screen in widescreen at high resolution" width="800">
 </p>
@@ -20,6 +22,7 @@
 ## Contents
 - [System requirements](#system-requirements)
 - [How to install](#how-to-install)
+- [macOS, iPhone and iPad](#macos-iphone-and-ipad)
 - [Features](#features)
 - [Controls](#controls)
 - [Future plans](#future-plans)
@@ -29,6 +32,8 @@
 - [Credits](#credits)
 
 ## System requirements
+For the Windows download. The Mac and iPhone versions have [their own](#macos-iphone-and-ipad).
+
 - Windows 10 or 11, 64-bit
 - A 64-bit CPU with SSE4.2: Intel Nehalem (2008) or newer, AMD Bulldozer (2011) or newer. CPUs with AVX2 (Intel Haswell or newer, any AMD Ryzen) run the faster build; older ones get a compatibility build automatically (see [Known issues](#known-issues))
 - A GPU with Direct3D 12 or Vulkan; integrated graphics work (see [FAQ](#faq))
@@ -43,6 +48,27 @@
 5. The options menu opens before the title screen the first time, so you can set resolution, frame rate and controls before playing. Press **F10** to open it again at any time.
 
 Later launches go straight to the game.
+
+## macOS, iPhone and iPad
+Experimental and only in this fork. Both run natively on Metal, without an emulator or Rosetta.
+
+| | macOS | iPhone and iPad |
+|---|---|---|
+| Needs | Apple silicon, macOS 14 or newer | iOS 17 or newer, and a Mac with Xcode to build and install it |
+| Tested on | One Mac (M5 Pro) | iPhone 18 Pro Max |
+| Picture | 16:9 window at the window's full resolution; experimental ultrawide | The whole screen, with a wider view of the level instead of bars |
+| Controls | Keyboard or gamepad | Touch buttons, which hide when a gamepad connects; tilting the phone moves tilting platforms |
+| Frame rate | 60 fps, up to 240 with interpolation | 60 fps, 120 with interpolation |
+
+To build them, follow [macOS on Apple silicon](docs/BUILDING.md#macos-on-apple-silicon-experimental) first, then [iPhone and iPad](docs/BUILDING.md#iphone-and-ipad-experimental).
+
+> [!WARNING]
+> The finished apps contain code translated from the game, and the iPhone app also contains its data. Keep them on your own devices and don't share them.
+
+- **Only the USA disc, revision 2, has been tested** on these systems.
+- **Not tested yet:** a real gamepad on iOS, playing a full game by touch, HD texture packs on iOS, iPad, multiplayer.
+- **Texture dumping:** **Options → Graphics → Dump textures** writes the game's textures to `nsmbw_data/Cache/texture_dumps`, named the way a replacement pack needs them.
+- On iOS, the Files app shows the game's folder. HD packs go in `nsmbw_data/texture_replacements`.
 
 ## Features
 
@@ -164,7 +190,7 @@ Later:
 - Full-screen 4:3 and 16:10
 - Extended levels in ultrawide (so narrow rooms show more instead of zooming in)
 - A **released** native Linux [AppImage](https://github.com/ral1009/NSMBWiicompiled/pull/7) (by RivierGrullon). The experimental launcher and AppImage can already be built from source ([docs/BUILDING.md](docs/BUILDING.md#native-linux--appimage-experimental)) and reached level 1-1 on Bazzite, but releases are Windows-only for now; use Proton in the meantime (see [FAQ](#faq))
-- Android and Mac
+- Android
 
 ## Known issues
 - **Brief stutters the first time you see a new area.** The game ships with about 2,000 prepared shaders collected from playing through the worlds, but not every area is covered yet; anything missing is compiled on first visit, saved, and does not stutter again.
