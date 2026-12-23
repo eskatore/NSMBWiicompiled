@@ -50,12 +50,21 @@ for file in "$macos/NSMBWCompiled" "$macos"/NSMBWCompiled-*.dylib "$fw"/*.dylib;
     install_name_tool -add_rpath @loader_path/../Frameworks "$file" 2>/dev/null
 done
 
+# Icon: the project's own drawing, or your private picture in .nsmbw-local/icon.png (git-ignored).
+icon="$root/projects/nsmbw/ios/icon.png"
+[[ -f "$root/.nsmbw-local/icon.png" ]] && icon="$root/.nsmbw-local/icon.png"
+iconset="$out/AppIcon.iconset"
+rm -rf "$iconset"
+swift "$root/projects/nsmbw/tools/make_mac_icon.swift" "$icon" "$iconset"
+iconutil -c icns "$iconset" -o "$res/AppIcon.icns"
+
 cat > "$app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleExecutable</key><string>NSMBWCompiled</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleIdentifier</key><string>io.github.nsmbwcompiled.mac</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleName</key><string>NSMBWCompiled</string>

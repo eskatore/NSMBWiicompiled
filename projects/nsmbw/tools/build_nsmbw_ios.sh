@@ -46,10 +46,12 @@ cp projects/nsmbw/assets/pipeline/initial_pipeline_cache.db projects/nsmbw/asset
 cp -R runtime/assets/wii "$app/wii_bootstrap"
 cp -Rc "$disc" "$app/disc"
 
-# Icon: drawn for this project, no game art.
+# Icon: the project's own drawing, or your private picture in .nsmbw-local/icon.png (git-ignored).
+icon=projects/nsmbw/ios/icon.png
+[ -f .nsmbw-local/icon.png ] && icon=.nsmbw-local/icon.png
 icons=$out/Icons.xcassets
 rm -rf "$icons"; mkdir -p "$icons/AppIcon.appiconset"
-sips -s format jpeg -s formatOptions 100 "projects/nsmbw/ios/icon.png" --out "$out/icon.jpg" >/dev/null  # drops alpha
+sips -s format jpeg -s formatOptions 100 "$icon" --out "$out/icon.jpg" >/dev/null  # drops alpha
 sips -s format png "$out/icon.jpg" --out "$icons/AppIcon.appiconset/icon.png" >/dev/null
 echo '{"info":{"version":1,"author":"xcode"}}' > "$icons/Contents.json"
 echo '{"images":[{"filename":"icon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"version":1,"author":"xcode"}}' \
