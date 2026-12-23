@@ -227,6 +227,12 @@ projects/nsmbw/tools/build_nsmbw_ios.sh --team <team ID> --disc <extracted disc 
 
 `xcrun devicectl list devices` shows the UDID; without `--install` the app is left in `dist-ios/`. **It contains the game's code and data: for your own devices only.** In the Files app, HD packs go in NSMBW > nsmbw_data > texture_replacements, and dumped textures appear in nsmbw_data > Cache > texture_dumps.
 
+iOS offers the renderer no BC texture formats, so a pack with BC7 `.dds` files needs converting on the Mac (ASTC 4x4, or uncompressed where ASTC would lose too much; file names stay the same). Files in other BC formats are copied unchanged and will not load.
+
+```sh
+swift projects/nsmbw/tools/convert_pack_ios.swift <pack folder> <output folder>
+```
+
 A square picture saved as `.nsmbw-local/icon.png` (git-ignored) replaces the project's app icon in your own macOS and iPhone builds.
 
 ### Experimental versions: USA rev 2, PAL rev 2, Japan, Korea, Taiwan

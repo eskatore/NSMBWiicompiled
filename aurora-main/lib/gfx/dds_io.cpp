@@ -121,6 +121,8 @@ std::optional<wgpu::TextureFormat> resolve_dx10_format(uint32_t dxgiFormat) noex
     return wgpu::TextureFormat::BC5RGUnorm;
   case 98:
     return wgpu::TextureFormat::BC7RGBAUnorm;
+  case 134: // DXGI_FORMAT_ASTC_4X4_UNORM: BC7's block size, for iOS, where Dawn offers no BC formats
+    return wgpu::TextureFormat::ASTC4x4Unorm;
   default:
     return std::nullopt;
   }

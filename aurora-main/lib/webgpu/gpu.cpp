@@ -69,6 +69,7 @@ wgpu::Instance g_instance;
 static wgpu::AdapterInfo g_adapterInfo;
 static wgpu::SurfaceCapabilities g_surfaceCapabilities;
 bool g_bcTexturesSupported;
+bool g_astcTexturesSupported;
 bool g_timestampQueriesEnabled;
 // Written by Dawn's device-loss callback and consumed at ordered frame boundaries. Keep the
 // callback free of logging, allocation, teardown and renderer state mutation.
@@ -823,6 +824,10 @@ bool initialize(AuroraBackend auroraBackend) {
       const auto feature = supportedFeatures.features[i];
       if (feature == wgpu::FeatureName::TextureCompressionBC) {
         g_bcTexturesSupported = true;
+        requiredFeatures.push_back(feature);
+      }
+      if (feature == wgpu::FeatureName::TextureCompressionASTC) {
+        g_astcTexturesSupported = true;
         requiredFeatures.push_back(feature);
       }
       // Only on request: timestamp queries add work to every timed pass.

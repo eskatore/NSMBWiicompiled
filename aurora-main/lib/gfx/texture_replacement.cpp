@@ -420,6 +420,8 @@ constexpr bool isUnsupportedTextureFormat(const ConvertedTexture& texture) {
   case wgpu::TextureFormat::BC7RGBAUnorm:
   case wgpu::TextureFormat::BC7RGBAUnormSrgb:
     return !webgpu::g_bcTexturesSupported;
+  case wgpu::TextureFormat::ASTC4x4Unorm:
+    return !webgpu::g_astcTexturesSupported;
   default:
     return false;
   }

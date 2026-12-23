@@ -65,6 +65,7 @@ TextureFormatInfo format_info(wgpu::TextureFormat format) noexcept {
   case wgpu::TextureFormat::BC3RGBAUnorm:
   case wgpu::TextureFormat::BC5RGUnorm:
   case wgpu::TextureFormat::BC7RGBAUnorm:
+  case wgpu::TextureFormat::ASTC4x4Unorm:
     return {4, 4, 16, true};
   }
 }

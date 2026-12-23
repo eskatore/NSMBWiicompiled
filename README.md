@@ -66,9 +66,9 @@ To build them, follow [macOS on Apple silicon](docs/BUILDING.md#macos-on-apple-s
 > The finished apps contain code translated from the game, and the iPhone app also contains its data. Keep them on your own devices and don't share them.
 
 - **Only the USA disc, revision 2, has been tested** on these systems.
-- **Not tested yet:** a real gamepad on iOS, playing a full game by touch, HD texture packs on iOS, iPad, multiplayer.
+- **Not tested yet:** a real gamepad on iOS, playing a full game by touch, iPad, multiplayer.
 - **Texture dumping:** **Options → Graphics → Dump textures** writes the game's textures to `nsmbw_data/Cache/texture_dumps`, named the way a replacement pack needs them.
-- On iOS, the Files app shows the game's folder. HD packs go in `nsmbw_data/texture_replacements`.
+- On iOS, the Files app shows the game's folder. HD packs go in `nsmbw_data/texture_replacements`. Packs with BC-compressed `.dds` files must be [converted first](docs/BUILDING.md#iphone-and-ipad-experimental); iOS can't read them.
 
 ## Features
 

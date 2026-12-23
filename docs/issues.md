@@ -1372,6 +1372,13 @@ the affected translations and shard manifest. Both map to the same USA addresses
 - **Fix:** `ImportLinuxDisc` (`projects/nsmbw/linux/disc_setup.cpp`) also updates the cached `dvdRoot`. Commit 8ff9d1b.
 - **Scope:** General for launcher + library on macOS.
 
+## 2026-12-23 - iPhone: BC7 textures of an HD pack did not load
+
+- **Symptom:** 25 `failed to load texture` lines on the title screen on an iPhone 18 Pro Max; the same pack loads on macOS.
+- **Root cause:** all 25 files are BC7 (a compressed format GPUs read directly). Dawn does not offer `TextureCompressionBC` on iOS, so `isUnsupportedTextureFormat` rejects them.
+- **Fix:** the `.dds` loader accepts ASTC 4x4, Apple's equivalent with the same block size (`dds_io.cpp`, `texture.cpp`, `texture_replacement.cpp`, `gpu.cpp`), and `projects/nsmbw/tools/convert_pack_ios.swift` converts a pack. After converting: 0 failures, HD textures switch on and off live in the options menu.
+- **Scope:** General (any title on iOS). BC1/BC3/BC5 packs are not converted.
+
 ## Open / unconfirmed items
 
 Not fixed, or fixed by a guess. Listed so the scope split later does not miss them.
