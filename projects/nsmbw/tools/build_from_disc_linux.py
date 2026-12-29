@@ -164,8 +164,12 @@ def translate(version, threads, experimental_e2=False):
     rels = [manifests / f"nsmbw-{name}.yml" for name in MODULES]
     rel_arg = ",".join(str(p.relative_to(ROOT)) for p in rels)
     cli = ROOT / "translator/src/Translator.Cli/Translator.Cli.csproj"
-    run("dotnet", "build", cli, "-c", "Release")
+    ready = os.environ.get("NSMBW_TRANSLATOR")  # a published translator, so no .NET SDK is needed
+    if not ready:
+        run("dotnet", "build", cli, "-c", "Release")
     def invoke(*args):
+        if ready:
+            return run(ready, *args)
         run("dotnet", "run", "--project", cli, "-c", "Release", "--no-build", "--", *args)
     for name, entry, manifest in zip(("", *MODULES), ("0x80004050", *ENTRIES[version]), (main, *rels)):
         out = ROOT / "build" / ("nsmbw" + suffix + ("-" + name if name else ""))
@@ -252,7 +256,7 @@ def main():
             elif not (args.prepare_e2 or args.experimental_e2) and not all(
                     (pal_dir / file).is_file() for file in ("wiimj2d.dol", *(n + ".rel" for n in MODULES))):
                 raise ValueError("Non-PAL build requires --pal-disc or existing PAL reference game code")
-        tools = [] if args.prepare_e2 else ["dotnet"]
+        tools = [] if args.prepare_e2 or os.environ.get("NSMBW_TRANSLATOR") else ["dotnet"]
         if not (args.prepare_e2 or args.translate_only):
             tools.extend(("clang", "clang++", "cmake", "ninja", "bash"))
         missing = [tool for tool in tools if not shutil.which(tool)]

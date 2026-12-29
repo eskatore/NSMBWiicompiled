@@ -122,3 +122,4 @@ __pycache__/
 # macOS app bundle: contains code translated from a disc, never commit it
 /dist-mac/
 /dist-ios/
+/dist-builder/

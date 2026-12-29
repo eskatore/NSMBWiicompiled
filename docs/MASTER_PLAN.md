@@ -3174,3 +3174,21 @@ Contributed by HodgkinsStudios in PRs ral1009/NSMBWiicompiled#25-#33. The code, 
 
 **What's next**
 - PAL revision 1 is accepted but has never been built on macOS or iOS; USA revision 1 is refused, because its translation needs a PAL disc as reference.
+
+### 2026-12-29 - NSMBW Builder: a Mac app that makes the game from a disc image
+
+**What I did**
+- `projects/nsmbw/macos_builder/Builder.swift` puts a window around `build_nsmbw_apple.sh`: drop in the disc image, choose Mac and/or iPhone, build, play. `package_builder_macos.sh` packages it with the committed source, CMake, Ninja and a self-contained translator, so players need neither Homebrew nor .NET, and for the Mac version only Apple's command line tools instead of Xcode.
+- It exists because the finished game can't be published: it contains the translated code. The builder contains no game files.
+
+**What broke**
+- A translator published with Homebrew's .NET carries library names that point into `/opt/homebrew`. The package uses Microsoft's .NET SDK (checksum pinned), and stops if a bundled tool refers to Homebrew.
+
+**Evidence** (M5 Pro, macOS 27.3)
+- The script with only the bundled tools and the command line tools selected: macOS app built in 4:48.
+- The packaged app, unzipped to a new folder: built the macOS game, which reached the intro movie at 60 fps with no errors logged. Quitting it during a build stops every build process.
+- Mac and iPhone together through the app: 4:28 with part of the Mac build already done. The game was installed on an iPhone 18 Pro Max and started; its log shows no errors.
+- Content check of the package: no files in the game's or in disc image formats, no translated game code from the build, no personal paths or IDs.
+
+**What's next**
+- Not tested: a Mac without any developer tools, macOS 14 to 26, the Open Anyway step, a free Apple ID, a PAL disc.

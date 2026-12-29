@@ -202,7 +202,11 @@ A per-version value that is not an address (a REL's size, a scene profile number
 
 Needs macOS 14+, Xcode, and `brew install cmake ninja dotnet@8` (put `$(brew --prefix dotnet@8)/bin` on PATH and set `DOTNET_ROOT` to its `libexec`). Tested only with a USA rev 2 disc (E2) on an M5 Pro; no other version has been built on macOS.
 
-`./build_nsmbw_apple.sh <disc image> [--iphone]` in the repository root does all of this section and the next one: it checks the tools, fetches the pinned `NSMBW-Maps` revision and `nodtool`, extracts and identifies the disc, translates, builds and packages. `--help` lists its options. The same steps by hand:
+`./build_nsmbw_apple.sh <disc image> [--iphone]` in the repository root does all of this section and the next one: it checks the tools, fetches the pinned `NSMBW-Maps` revision and `nodtool`, extracts and identifies the disc, translates, builds and packages. `--help` lists its options. It needs full Xcode only for the iPhone app; Apple's command line tools are enough for the macOS one.
+
+**NSMBW Builder** (`projects/nsmbw/macos_builder/Builder.swift`) is a window around that script. `projects/nsmbw/tools/package_builder_macos.sh <version>` packages it with the committed source, CMake, Ninja and a self-contained translator (`NSMBW_TRANSLATOR` makes the script use that one instead of `dotnet`). It holds no game files, so its zip in `dist-builder/` may be published. It works in `~/Library/Application Support/NSMBW Builder` and puts the game in `~/Applications`; `NSMBW_BUILDER_DIR` and `NSMBW_BUILDER_APPS` redirect both for tests, and `--disc <image> [--iphone] --start` runs it without clicks.
+
+The same steps by hand:
 
 ```sh
 git clone --depth 1 https://github.com/NSMBW-Community/NSMBW-Maps.git

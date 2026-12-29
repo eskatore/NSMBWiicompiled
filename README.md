@@ -6,7 +6,7 @@
 
 **New Super Mario Bros. Wii as a native Windows game.** Play the PAL or USA version in high resolution, widescreen or ultrawide, at up to 240 fps, in any language your disc has, with keyboard or any gamepad, Dolphin HD texture packs, any character and up to four players. No emulator needed.
 
-**This fork adds native macOS (Apple silicon), iPhone and iPad versions.** They are experimental. There is no finished app to download, because it would contain Nintendo's code: one command builds it on your Mac from your own disc. See [macOS, iPhone and iPad](#macos-iphone-and-ipad).
+**This fork adds native macOS (Apple silicon), iPhone and iPad versions.** They are experimental. The finished game can't be offered for download, because it would contain Nintendo's code. Instead, **[NSMBW Builder](https://github.com/eskatore/NSMBWiicompiled/releases/latest)** makes it on your Mac from your own disc. See [macOS, iPhone and iPad](#macos-iphone-and-ipad).
 
 <p align="center">
   <img src="docs/images/hero.jpg" alt="The title screen in widescreen at high resolution" width="800">
@@ -62,21 +62,33 @@ Experimental and only in this fork. Both run natively on Metal, without an emula
 | Frame rate | 60 fps, up to 240 with interpolation | 60 fps, 120 with interpolation |
 
 ### Build and install
-You need a Mac with Apple silicon, about 5 GB of free space besides Xcode, and your own dump of the **USA disc, revision 2** (SMNE01) as `.rvz`, `.iso` or `.wbfs`. The PAL disc, revision 1 (SMNP01) is accepted too, but nobody has tried it on these systems yet. Other versions, including USA revision 1, don't work here; the script tells you which one you have.
+**[Download NSMBW Builder](https://github.com/eskatore/NSMBWiicompiled/releases/latest)** for the Mac. It contains no game files: drop in your own disc image, and it builds the game for your Mac, your iPhone or your iPad.
 
-1. Install [Xcode](https://apps.apple.com/app/xcode/id497799835) and open it once.
-2. Install the build tools with [Homebrew](https://brew.sh): `brew install cmake ninja dotnet@8`
-3. For iPhone or iPad only: in Xcode > Settings > Accounts, add your Apple ID (a free one works), then **Manage Certificates > + > Apple Development**. Connect the device by cable, tap **Trust**, and turn on **Settings > Privacy & Security > Developer Mode** on it.
-4. Get the source and build (about 7 minutes on an M5 Pro, longer on older Macs):
+You need a Mac with Apple silicon, macOS 14 or newer, an internet connection, about 5 GB of free space, and your own dump of the **USA disc, revision 2** (SMNE01) as `.rvz`, `.iso` or `.wbfs`. The PAL disc, revision 1 (SMNP01) is accepted too, but nobody has tried it on these systems yet. Other versions, including USA revision 1, don't work here; the app tells you which one you have.
+
+1. Unzip the download and open **NSMBW Builder**. macOS blocks it the first time, because Apple hasn't checked it (it isn't notarized): go to **System Settings > Privacy & Security** and click **Open Anyway**.
+2. If the app says that Apple's command line tools are missing, click **Install…** (free, from Apple).
+3. For iPhone or iPad only:
+   - Install [Xcode](https://apps.apple.com/app/xcode/id497799835), open it once and let it install iOS support.
+   - In Xcode > Settings > Accounts, add your Apple ID (a free one works), then **Manage Certificates > + > Apple Development**.
+   - Connect the device by cable, tap **Trust**, and turn on **Settings > Privacy & Security > Developer Mode** on it.
+4. Drop in your disc image, choose Mac, iPhone or both, and click **Build**. Both together took about 7 minutes on an M5 Pro; older Macs need longer.
+
+The Mac game ends up in the `Applications` folder of your home folder. The iPhone game is installed on the connected device with everything it needs. With a free Apple ID it stops opening after 7 days; build it again to renew it (your save stays).
+
+<details>
+<summary>Without the app, in Terminal</summary>
+
+This also needs `brew install cmake ninja dotnet@8` ([Homebrew](https://brew.sh)).
 
 ```sh
 git clone https://github.com/eskatore/NSMBWiicompiled.git
 cd NSMBWiicompiled
-./build_nsmbw_apple.sh "/path/to/your/game.rvz"            # Mac
+./build_nsmbw_apple.sh "/path/to/your/game.rvz"            # Mac: dist-mac/NSMBWCompiled.app
 ./build_nsmbw_apple.sh "/path/to/your/game.rvz" --iphone   # Mac, and iPhone or iPad
 ```
 
-The Mac app ends up in `dist-mac/NSMBWCompiled.app` and asks for your disc image at the first start. The iPhone app is installed on the connected device with everything it needs. With a free Apple ID it stops opening after 7 days; run the command again to renew it (your save stays).
+</details>
 
 The single steps are in [docs/BUILDING.md](docs/BUILDING.md#macos-on-apple-silicon-experimental).
 

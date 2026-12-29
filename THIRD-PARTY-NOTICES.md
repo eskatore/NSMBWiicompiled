@@ -186,6 +186,16 @@ unmodified, with their license texts, in the installer's `licenses/` folder.
 
 ---
 
+## Bundled in NSMBW Builder (macOS)
+
+`NSMBW Builder.app` carries this repository's source and these unmodified build tools. Their licence texts are in the app under `Contents/Resources/Licenses`.
+
+| Component | License |
+|---|---|
+| [CMake](https://cmake.org) 4.5.1 (command line program and modules) | BSD-3-Clause |
+| [Ninja](https://ninja-build.org) 1.13.2 | Apache-2.0 |
+| [.NET](https://github.com/dotnet/runtime) 8 runtime, published with the translator | MIT, and its own third-party notices |
+
 ## Development-only dependencies
 
 Not redistributed in any release artifact.
