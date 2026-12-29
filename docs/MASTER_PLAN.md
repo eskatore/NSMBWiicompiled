@@ -3155,3 +3155,22 @@ Contributed by HodgkinsStudios in PRs ral1009/NSMBWiicompiled#25-#33. The code, 
 
 **What's next**
 - Not tested: a real gamepad on iOS, touch input by hand, an HD pack on iOS, iPad, multiplayer. Windows and Linux were not rebuilt after the merge.
+
+### 2026-12-29 - One command from disc image to Mac and iPhone app
+
+**What I did**
+- Added `build_nsmbw_apple.sh`: checks the tools, fetches the pinned `NSMBW-Maps` revision and `nodtool`, extracts and identifies the disc, translates, builds and packages the macOS app, and with `--iphone` builds, signs and installs the iPhone app. It finds the Apple team in the keychain's development certificate and the device through `devicectl`, before the long build starts.
+- `build_nsmbw_ios.sh` takes `--version` (E2 or P1) and registers a named device with the team.
+- README: install steps for players on macOS and iOS, and a Legal section.
+
+**What broke**
+- Reading the iPhone script as a newcomer would run it: it signed for "any iOS device", so a phone the team did not know yet would be missing from the provisioning profile (the file that lists which devices may run the app). See docs/issues.md, same date.
+
+**Evidence**
+- From a fresh clone with an E2 `.rvz`, `--iphone --no-install` built both apps in 6:25 (3.7 GB on disk). The macOS app started with its own data folder, imported the disc, went through the title into the intro movie at 60 fps, and logged no errors.
+- `--iphone-only` found the team and the phone by itself and installed the app over the existing one. The phone was locked, so that build was not started on it.
+- Wrong input stops with one line: no disc, missing file, unknown option, another game's disc (Mario Kart Wii).
+- PAL revision 1: all 195 hand-written game and product sources compile for macOS with `NSMBW_GAME_VERSION=P1`. The translated PAL code was not built, for lack of a PAL disc.
+
+**What's next**
+- PAL revision 1 is accepted but has never been built on macOS or iOS; USA revision 1 is refused, because its translation needs a PAL disc as reference.

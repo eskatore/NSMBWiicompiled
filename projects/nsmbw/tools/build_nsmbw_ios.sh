@@ -1,12 +1,12 @@
 #!/bin/bash
 # Builds, signs and optionally installs the iPhone/iPad app.
-#   build_nsmbw_ios.sh --team <Apple team ID> --disc <extracted disc folder> [--install <device UDID>]
+#   build_nsmbw_ios.sh --team <Apple team ID> --disc <extracted disc folder> [--install <device UDID>] [--version E2|P1]
 # The translated sources must exist (docs/BUILDING.md, macOS section). The app holds the game's code
 # and data: it is for your own devices, never upload or share it.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
-team="" disc="" device="" bundle="" build=build-ios-E2 out=dist-ios
+team="" disc="" device="" bundle="" version=E2 build="" out=dist-ios
 while [ $# -gt 0 ]; do
     case "$1" in
         --team) team=$2; shift 2 ;;
@@ -14,11 +14,14 @@ while [ $# -gt 0 ]; do
         --install) device=$2; shift 2 ;;
         --bundle-id) bundle=$2; shift 2 ;;
         --build-dir) build=$2; shift 2 ;;
+        --version) version=$2; shift 2 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
 done
 [ -n "$team" ] || { echo "--team is required (Xcode > Settings > Accounts)" >&2; exit 2; }
 [ -f "$disc/sys/boot.bin" ] || { echo "--disc must name an extracted disc (with sys/ and files/)" >&2; exit 2; }
+build=${build:-build-ios-$version}
+experimental=OFF; [ "$version" = E2 ] && experimental=ON
 bundle=${bundle:-io.github.$(echo "$team" | tr 'A-Z' 'a-z').nsmbw}
 
 dawn=https://github.com/encounter/dawn-build/releases/download/v20260603.191052/dawn-ios-arm64.tar.gz
@@ -32,7 +35,7 @@ if [ ! -f "$build/build.ninja" ]; then
         -DAURORA_DAWN_PACKAGE_URL_HASH=SHA256=a361fcca75929fa5c766cfcde979c010a6da7d805e5db8e15c75e73fd8260e78 \
         -DCMAKE_DISABLE_FIND_PACKAGE_PNG=ON -DCMAKE_DISABLE_FIND_PACKAGE_Freetype=ON \
         -DMKW_BUILD_MKW=OFF -DMKW_BUILD_NSMBW=ON -DNSMBW_RELEASE=ON \
-        -DNSMBW_GAME_VERSION=E2 -DNSMBW_EXPERIMENTAL_E2=ON
+        -DNSMBW_GAME_VERSION="$version" -DNSMBW_EXPERIMENTAL_E2=$experimental
 fi
 cmake --build "$build" --target NSMBWGame
 
@@ -62,11 +65,14 @@ xcrun actool "$icons" --compile "$app" --platform iphoneos --minimum-deployment-
 
 # Provisioning profile through Xcode's automatic signing.
 stub=$out/signing
+# Naming the device registers it with the team, which a profile for a new device needs.
+destination=generic/platform=iOS register=()
+[ -n "$device" ] && destination="id=$device" register=(-allowProvisioningDeviceRegistration)
 cmake -S projects/nsmbw/ios/signing_stub -B "$stub" -G Xcode -DCMAKE_SYSTEM_NAME=iOS \
     -DBUNDLE_ID="$bundle" -DTEAM="$team" >/dev/null
 xcodebuild -project "$stub/NsmbwSigning.xcodeproj" -scheme stub -configuration Release \
-    -destination generic/platform=iOS -derivedDataPath "$stub/dd" \
-    -allowProvisioningUpdates build > "$out/signing.log" 2>&1 || { grep 'error:' "$out/signing.log"; exit 1; }
+    -destination "$destination" -derivedDataPath "$stub/dd" \
+    -allowProvisioningUpdates ${register[@]+"${register[@]}"} build > "$out/signing.log" 2>&1 || { grep 'error:' "$out/signing.log"; exit 1; }
 signed=$(find "$stub" -name stub.app -path '*iphoneos*' | head -1)
 cp "$signed/embedded.mobileprovision" "$app/"
 codesign -d --entitlements "$out/entitlements.plist" --xml "$signed" 2>/dev/null

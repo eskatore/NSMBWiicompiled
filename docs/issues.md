@@ -1379,6 +1379,13 @@ the affected translations and shard manifest. Both map to the same USA addresses
 - **Fix:** the `.dds` loader accepts ASTC 4x4, Apple's equivalent with the same block size (`dds_io.cpp`, `texture.cpp`, `texture_replacement.cpp`, `gpu.cpp`), and `projects/nsmbw/tools/convert_pack_ios.swift` converts a pack. After converting: 0 failures, HD textures switch on and off live in the options menu.
 - **Scope:** General (any title on iOS). BC1/BC3/BC5 packs are not converted.
 
+## 2026-12-29 - iPhone build: a device new to the Apple team was left out of the provisioning profile
+
+- **Symptom:** expected, not observed: installing on a phone the team has never used would be refused. Found by reading the script; the only test phone was already registered.
+- **Root cause:** `build_nsmbw_ios.sh` had Xcode sign for `generic/platform=iOS`, which registers no device.
+- **Fix:** with `--install`, the signing step names the device and passes `-allowProvisioningDeviceRegistration`.
+- **Scope:** General for the iOS packaging. Unconfirmed for a new device.
+
 ## Open / unconfirmed items
 
 Not fixed, or fixed by a guess. Listed so the scope split later does not miss them.

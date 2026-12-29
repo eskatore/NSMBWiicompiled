@@ -202,6 +202,8 @@ A per-version value that is not an address (a REL's size, a scene profile number
 
 Needs macOS 14+, Xcode, and `brew install cmake ninja dotnet@8` (put `$(brew --prefix dotnet@8)/bin` on PATH and set `DOTNET_ROOT` to its `libexec`). Tested only with a USA rev 2 disc (E2) on an M5 Pro; no other version has been built on macOS.
 
+`./build_nsmbw_apple.sh <disc image> [--iphone]` in the repository root does all of this section and the next one: it checks the tools, fetches the pinned `NSMBW-Maps` revision and `nodtool`, extracts and identifies the disc, translates, builds and packages. `--help` lists its options. The same steps by hand:
+
 ```sh
 git clone --depth 1 https://github.com/NSMBW-Community/NSMBW-Maps.git
 mkdir -p .nsmbw-local/tools/nodtool
@@ -222,7 +224,7 @@ SDL must be shared: the launcher and the game library both use it, and two stati
 Needs the macOS section's tools and translated sources, an Apple ID in Xcode (Settings > Accounts), and iOS 17+. A free Apple ID's signature lasts 7 days, a paid developer account's a year.
 
 ```sh
-projects/nsmbw/tools/build_nsmbw_ios.sh --team <team ID> --disc <extracted disc folder> --install <device UDID>
+projects/nsmbw/tools/build_nsmbw_ios.sh --team <team ID> --disc <extracted disc folder> --install <device UDID> [--version E2|P1]
 ```
 
 `xcrun devicectl list devices` shows the UDID; without `--install` the app is left in `dist-ios/`. **It contains the game's code and data: for your own devices only.** In the Files app, HD packs go in NSMBW > nsmbw_data > texture_replacements, and dumped textures appear in nsmbw_data > Cache > texture_dumps.

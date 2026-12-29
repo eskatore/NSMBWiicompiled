@@ -6,13 +6,13 @@
 
 **New Super Mario Bros. Wii as a native Windows game.** Play the PAL or USA version in high resolution, widescreen or ultrawide, at up to 240 fps, in any language your disc has, with keyboard or any gamepad, Dolphin HD texture packs, any character and up to four players. No emulator needed.
 
-**This fork adds native macOS (Apple silicon), iPhone and iPad versions.** They are experimental and have no download: you build them from source with your own disc. See [macOS, iPhone and iPad](#macos-iphone-and-ipad).
+**This fork adds native macOS (Apple silicon), iPhone and iPad versions.** They are experimental. There is no finished app to download, because it would contain Nintendo's code: one command builds it on your Mac from your own disc. See [macOS, iPhone and iPad](#macos-iphone-and-ipad).
 
 <p align="center">
   <img src="docs/images/hero.jpg" alt="The title screen in widescreen at high resolution" width="800">
 </p>
 
-**[Download the latest release](https://github.com/ral1009/NSMBWiicompiled/releases/latest)**
+**[Download the latest Windows release](https://github.com/ral1009/NSMBWiicompiled/releases/latest)** (from the original project)
 
 <a href="https://recomplauncher.com/game/nsmbwiicompiled"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
@@ -29,6 +29,7 @@
 - [Known issues](#known-issues)
 - [FAQ](#faq)
 - [Building from source](#building-from-source)
+- [Legal](#legal)
 - [Credits](#credits)
 
 ## System requirements
@@ -60,12 +61,28 @@ Experimental and only in this fork. Both run natively on Metal, without an emula
 | Controls | Keyboard or gamepad | Touch buttons, which hide when a gamepad connects; tilting the phone moves tilting platforms |
 | Frame rate | 60 fps, up to 240 with interpolation | 60 fps, 120 with interpolation |
 
-To build them, follow [macOS on Apple silicon](docs/BUILDING.md#macos-on-apple-silicon-experimental) first, then [iPhone and iPad](docs/BUILDING.md#iphone-and-ipad-experimental).
+### Build and install
+You need a Mac with Apple silicon, about 5 GB of free space besides Xcode, and your own dump of the **USA disc, revision 2** (SMNE01) as `.rvz`, `.iso` or `.wbfs`. The PAL disc, revision 1 (SMNP01) is accepted too, but nobody has tried it on these systems yet. Other versions, including USA revision 1, don't work here; the script tells you which one you have.
+
+1. Install [Xcode](https://apps.apple.com/app/xcode/id497799835) and open it once.
+2. Install the build tools with [Homebrew](https://brew.sh): `brew install cmake ninja dotnet@8`
+3. For iPhone or iPad only: in Xcode > Settings > Accounts, add your Apple ID (a free one works), then **Manage Certificates > + > Apple Development**. Connect the device by cable, tap **Trust**, and turn on **Settings > Privacy & Security > Developer Mode** on it.
+4. Get the source and build (about 7 minutes on an M5 Pro, longer on older Macs):
+
+```sh
+git clone https://github.com/eskatore/NSMBWiicompiled.git
+cd NSMBWiicompiled
+./build_nsmbw_apple.sh "/path/to/your/game.rvz"            # Mac
+./build_nsmbw_apple.sh "/path/to/your/game.rvz" --iphone   # Mac, and iPhone or iPad
+```
+
+The Mac app ends up in `dist-mac/NSMBWCompiled.app` and asks for your disc image at the first start. The iPhone app is installed on the connected device with everything it needs. With a free Apple ID it stops opening after 7 days; run the command again to renew it (your save stays).
+
+The single steps are in [docs/BUILDING.md](docs/BUILDING.md#macos-on-apple-silicon-experimental).
 
 > [!WARNING]
 > The finished apps contain code translated from the game, and the iPhone app also contains its data. Keep them on your own devices and don't share them.
 
-- **Only the USA disc, revision 2, has been tested** on these systems.
 - **Not tested yet:** a real gamepad on iOS, playing a full game by touch, iPad, multiplayer.
 - **Texture dumping:** **Options → Graphics → Dump textures** writes the game's textures to `nsmbw_data/Cache/texture_dumps`, named the way a replacement pack needs them.
 - On iOS, the Files app shows the game's folder. HD packs go in `nsmbw_data/texture_replacements`. Packs with BC-compressed `.dds` files must be [converted first](docs/BUILDING.md#iphone-and-ipad-experimental); iOS can't read them.
@@ -229,6 +246,13 @@ Run the Windows version through Proton or Wine; it uses Vulkan there by default.
 
 ## Building from source
 You don't need to build anything to play. To build the port yourself or work on it, see [docs/BUILDING.md](docs/BUILDING.md).
+
+## Legal
+This is an unofficial fan project. It is not affiliated with, endorsed by or connected to Nintendo. "New Super Mario Bros." and "Wii" are trademarks of Nintendo.
+
+This repository and this fork's releases contain no game files: no executables, levels, music or sound, and no graphics from the game apart from the screenshots on this page. The translated game code is generated on your computer from your own disc and is never uploaded. What the source does hold is hand-made replacements for single game functions (`projects/nsmbw/native/`), and some of those follow the original function's structure. You need your own copy of the game, and what you may do with it depends on the law where you live. Please don't ask for game files or finished apps, and don't share yours.
+
+The source is under the [GPL-3.0](LICENSE); third-party parts are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Credits
 - [WiiCompiled](https://github.com/patchzyy/Wiicompiled), the Mario Kart Wii recompilation this port is built on
